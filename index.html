@@ -971,7 +971,6 @@
                 <td style="border:1px solid #000; padding:3px;">${s.nis}</td>
                 <td style="border:1px solid #000; padding:3px; font-weight:bold;">${s.nama}</td>
                 ${scoreCells}
-                <td style="border:1px solid #000; padding:3px; text-align:center; font-weight:bold;">${s.totalRawScore}</td>
                 <td style="border:1px solid #000; padding:3px; text-align:center; font-weight:bold;">${s.finalScore}</td>
                 <td style="border:1px solid #000; padding:3px; text-align:center; font-weight:bold;">${s.isPass ? 'TUNTAS' : 'REMEDIAL'}</td>
               </tr>
@@ -1050,7 +1049,6 @@
                       <th style="border:1px solid #000; padding:3px; text-align:left; background:#f1f5f9;">NISN/NIS</th>
                       <th style="border:1px solid #000; padding:3px; text-align:left; background:#f1f5f9;">Nama Siswa</th>
                       ${questionHeaders}
-                      <th style="border:1px solid #000; padding:3px; text-align:center; background:#f1f5f9;">Skor</th>
                       <th style="border:1px solid #000; padding:3px; text-align:center; background:#f1f5f9;">Nilai</th>
                       <th style="border:1px solid #000; padding:3px; text-align:center; background:#f1f5f9;">Status</th>
                     </tr>
@@ -2975,7 +2973,6 @@
                                   {questions.length >= 25 ? q.nomor : `S${q.nomor}`}
                                 </th>
                               ))}
-                              <th className="p-1 border border-slate-800 text-center w-12">Skor</th>
                               <th className="p-1 border border-slate-800 text-center w-12">Nilai</th>
                               <th className="p-1 border border-slate-800 text-center w-16">Status</th>
                             </tr>
@@ -2995,7 +2992,6 @@
                                     {s.scores[q.id] !== undefined ? s.scores[q.id] : 0}
                                   </td>
                                 ))}
-                                <td className="p-1 border border-slate-800 text-center font-bold">{s.totalRawScore}</td>
                                 <td className="p-1 border border-slate-800 text-center font-bold">{s.finalScore}</td>
                                 <td className="p-1 border border-slate-800 text-center font-bold whitespace-nowrap">
                                   {s.isPass ? 'TUNTAS' : 'REMEDIAL'}
