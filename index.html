@@ -324,9 +324,9 @@
           id: 'sig1',
           tempatTanggal: 'Mamuju, 10 Desember 2025',
           jabatan: 'Mengetahui,\nKepala SMAIT Buahati',
-          nama: "H. Mas'ud, S.Pd., M.Pd.",
-          idType: 'NIP',
-          nip: '19750812 200212 1 002'
+          nama: 'Nordi Sanra, S.Pd., M.Pd., Gr.',
+          idType: 'NIK',
+          nip: '992221423'
         },
         {
           id: 'sig2',
@@ -575,33 +575,21 @@
             <tr>
               <td style="border:1px solid #000; padding:3px; text-align:center;">${item.nomor}</td>
               <td style="border:1px solid #000; padding:3px;">${item.type}</td>
-              <td style="border:1px solid #000; padding:3px; text-align:center;">${item.maxScore}</td>
-              <td style="border:1px solid #000; padding:3px; text-align:center;">${item.varianceFormatted}</td>
-              <td style="border:1px solid #000; padding:3px; text-align:center;">${item.pIndex}</td>
-              <td style="border:1px solid #000; padding:3px; text-align:center;">${item.pCategory}</td>
-              <td style="border:1px solid #000; padding:3px; text-align:center;">${item.dIndex}</td>
               <td style="border:1px solid #000; padding:3px; text-align:center;">${item.dCategory}</td>
-              <td style="border:1px solid #000; padding:3px; text-align:center; font-weight:bold;">${item.rxyFormatted}</td>
-              <td style="border:1px solid #000; padding:3px; text-align:center;">${item.rTable}</td>
               <td style="border:1px solid #000; padding:3px; text-align:center; font-weight:bold;">${item.validityStatus} (${item.validityCategory})</td>
               <td style="border:1px solid #000; padding:3px; text-align:center; font-weight:bold;">${item.rekomendasi}</td>
             </tr>
           `).join('');
 
-          const signatureCells = signatures.map(sig => {
-            const idText = sig.idType && sig.idType !== '-'
-              ? `${sig.idType}. ${sig.nip || '-'}`
-              : (sig.nip && sig.nip !== '-' ? `NIP. ${sig.nip}` : '-');
-            return `
-              <td style="text-align:center; vertical-align:bottom; padding:8px; border:none;">
-                <p style="margin:0 0 2px 0; color:#475569;">${sig.tempatTanggal}</p>
-                <p style="margin:0; font-weight:bold; white-space:pre-line;">${sig.jabatan}</p>
-                <br/><br/><br/>
-                <p style="margin:0; font-weight:bold; text-decoration:underline;">${sig.nama}</p>
-                <p style="margin:2px 0 0 0; color:#475569;">${idText}</p>
-              </td>
-            `;
-          }).join('');
+          const signatureCells = signatures.map(sig => `
+            <td style="text-align:center; vertical-align:bottom; padding:8px; border:none;">
+              <div>${sig.tempatTanggal}</div>
+              <div style="font-weight:bold; white-space:pre-line;">${sig.jabatan}</div>
+              <div style="height:55px;"></div>
+              <div style="font-weight:bold; text-decoration:underline;">${sig.nama}</div>
+              <div>${sig.idType && sig.idType !== '-' ? `${sig.idType}. ${sig.nip || '-'}` : (sig.nip && sig.nip !== '-' ? `NIP. ${sig.nip}` : '-')}</div>
+            </td>
+          `).join('');
 
           const wordHtml = `
             <html xmlns:o="urn:schemas-microsoft-com:office:office"
@@ -610,15 +598,6 @@
             <head>
               <meta charset="utf-8">
               <title>Laporan Analisis Soal Ujian</title>
-              <!--[if gte mso 9]>
-              <xml>
-                <w:WordDocument>
-                  <w:View>Print</w:View>
-                  <w:Zoom>100</w:Zoom>
-                  <w:DoNotOptimizeForBrowser/>
-                </w:WordDocument>
-              </xml>
-              <![endif]-->
               <style>
                 @page Section1 {
                   size: 33.0cm 21.59cm;
@@ -626,38 +605,31 @@
                   margin: 1.0cm 1.0cm 1.0cm 1.0cm;
                 }
                 div.Section1 { page: Section1; }
-                body {
-                  font-family: ${fontFamily.replace(/'/g, '')}, Arial, sans-serif;
-                  font-size: ${fontSize};
-                  color: #000000;
-                }
-                table {
-                  border-collapse: collapse;
-                  width: 100%;
-                }
-                h1, h2, h3, h4, p { margin: 0; }
+                body { font-family: Arial, sans-serif; font-size: 9pt; color: #000; }
+                table { border-collapse: collapse; width: 100%; font-size: 8.5pt; }
+                th, td { border: 1px solid #000; }
               </style>
             </head>
             <body>
               <div class="Section1">
                 <div style="text-align:center; border-bottom:3px double #000; padding-bottom:6px; margin-bottom:10px;">
-                  <div style="font-size:10pt; font-weight:bold; text-transform:uppercase; color:#334155;">${headerData.instansi}</div>
+                  <div style="font-size:9pt; font-weight:bold; text-transform:uppercase;">${headerData.instansi}</div>
                   <div style="font-size:13pt; font-weight:bold; text-transform:uppercase;">${headerData.namaSekolah}</div>
                   <div style="font-size:10pt; font-weight:bold; margin-top:2px;">LAPORAN HASIL ANALISIS BUTIR SOAL, VALIDITAS, RELIABILITAS &amp; KETUNTASAN BELAJAR</div>
-                  <div style="font-size:9pt; color:#334155;">${headerData.namaUjian} — TAHUN AJARAN ${headerData.tahunAjaran}</div>
+                  <div style="font-size:9pt;">${headerData.namaUjian} — TAHUN AJARAN ${headerData.tahunAjaran}</div>
                 </div>
 
-                <table style="width:100%; margin-bottom:10px; border:none;">
+                <table style="margin-bottom:10px; border:none;">
                   <tr>
-                    <td style="width:50%; border:none; padding:2px;">
-                      <strong>Mata Pelajaran:</strong> ${headerData.mataPelajaran}<br/>
-                      <strong>Kelas / Semester:</strong> ${headerData.kelas} / ${headerData.semester}<br/>
-                      <strong>Tanggal Ujian:</strong> ${headerData.tanggalUjian}
+                    <td style="border:none; width:50%; vertical-align:top; padding:2px;">
+                      <div><strong>Mata Pelajaran:</strong> ${headerData.mataPelajaran}</div>
+                      <div><strong>Kelas / Semester:</strong> ${headerData.kelas} / ${headerData.semester}</div>
+                      <div><strong>Tanggal Ujian:</strong> ${headerData.tanggalUjian}</div>
                     </td>
-                    <td style="width:50%; border:none; padding:2px;">
-                      <strong>KKTP / KKM:</strong> ${headerData.kktp} Poin<br/>
-                      <strong>Jumlah Peserta:</strong> ${students.length} Siswa<br/>
-                      <strong>Reliabilitas Tes (&alpha;):</strong> ${reliabilityStats.cronbachFormatted} (${reliabilityStats.status} / ${reliabilityStats.category})
+                    <td style="border:none; width:50%; vertical-align:top; padding:2px;">
+                      <div><strong>KKTP / KKM:</strong> ${headerData.kktp} Poin</div>
+                      <div><strong>Jumlah Peserta:</strong> ${students.length} Siswa</div>
+                      <div><strong>Reliabilitas Tes (α):</strong> ${reliabilityStats.cronbachFormatted} (${reliabilityStats.status} / ${reliabilityStats.category})</div>
                     </td>
                   </tr>
                 </table>
@@ -684,12 +656,12 @@
 
                 <table style="margin-bottom:12px;">
                   <tr>
-                    <td style="border:1px solid #94a3b8; padding:4px; width:16.6%;"><strong>Rata-Rata Kelas:</strong><br/>${classStats.avg} (SD: ${reliabilityStats.stdDevTotal})</td>
-                    <td style="border:1px solid #94a3b8; padding:4px; width:16.6%;"><strong>Tertinggi / Terendah:</strong><br/>${classStats.highest} / ${classStats.lowest}</td>
-                    <td style="border:1px solid #94a3b8; padding:4px; width:16.6%;"><strong>Tuntas / Remedial:</strong><br/>${classStats.passCount} / ${classStats.failCount} (${classStats.passRate}%)</td>
-                    <td style="border:1px solid #94a3b8; padding:4px; width:16.6%;"><strong>Reliabilitas Alpha (&alpha;):</strong><br/>${reliabilityStats.cronbachFormatted} (${reliabilityStats.category})</td>
-                    <td style="border:1px solid #94a3b8; padding:4px; width:16.6%;"><strong>Varians (&Sigma;&sigma;<sub>i</sub>&sup2; / &sigma;<sub>t</sub>&sup2;):</strong><br/>${reliabilityStats.sumItemVariance} / ${reliabilityStats.totalVariance}</td>
-                    <td style="border:1px solid #94a3b8; padding:4px; width:16.6%;"><strong>Kevalidan Soal:</strong><br/>${reliabilityStats.validCount} Valid / ${reliabilityStats.invalidCount} Drop (${reliabilityStats.validPercent}%)</td>
+                    <td style="border:1px solid #94a3b8; padding:4px;"><strong>Rata-Rata Kelas:</strong><br/>${classStats.avg} (SD: ${reliabilityStats.stdDevTotal})</td>
+                    <td style="border:1px solid #94a3b8; padding:4px;"><strong>Tertinggi / Terendah:</strong><br/>${classStats.highest} / ${classStats.lowest}</td>
+                    <td style="border:1px solid #94a3b8; padding:4px;"><strong>Tuntas / Remedial:</strong><br/>${classStats.passCount} / ${classStats.failCount} (${classStats.passRate}%)</td>
+                    <td style="border:1px solid #94a3b8; padding:4px;"><strong>Reliabilitas Alpha (α):</strong><br/>${reliabilityStats.cronbachFormatted} (${reliabilityStats.category})</td>
+                    <td style="border:1px solid #94a3b8; padding:4px;"><strong>Varians (Σσᵢ² / σₜ²):</strong><br/>${reliabilityStats.sumItemVariance} / ${reliabilityStats.totalVariance}</td>
+                    <td style="border:1px solid #94a3b8; padding:4px;"><strong>Kevalidan Butir Soal:</strong><br/>${reliabilityStats.validCount} Valid / ${reliabilityStats.invalidCount} Drop (${reliabilityStats.validPercent}%)</td>
                   </tr>
                 </table>
 
@@ -701,16 +673,9 @@
                     <tr>
                       <th style="border:1px solid #000; padding:3px; text-align:center; background:#f1f5f9;">No</th>
                       <th style="border:1px solid #000; padding:3px; text-align:left; background:#f1f5f9;">Jenis Soal</th>
-                      <th style="border:1px solid #000; padding:3px; text-align:center; background:#f1f5f9;">Max</th>
-                      <th style="border:1px solid #000; padding:3px; text-align:center; background:#f1f5f9;">Varians (&sigma;&sup2;)</th>
-                      <th style="border:1px solid #000; padding:3px; text-align:center; background:#f1f5f9;">Kesukaran (P)</th>
-                      <th style="border:1px solid #000; padding:3px; text-align:center; background:#f1f5f9;">Kategori P</th>
-                      <th style="border:1px solid #000; padding:3px; text-align:center; background:#f1f5f9;">Daya Beda (D)</th>
-                      <th style="border:1px solid #000; padding:3px; text-align:center; background:#f1f5f9;">Kategori D</th>
-                      <th style="border:1px solid #000; padding:3px; text-align:center; background:#f1f5f9;">r<sub>hitung</sub> (r<sub>xy</sub>)</th>
-                      <th style="border:1px solid #000; padding:3px; text-align:center; background:#f1f5f9;">r<sub>tabel</sub></th>
-                      <th style="border:1px solid #000; padding:3px; text-align:center; background:#f1f5f9;">Validitas Butir</th>
-                      <th style="border:1px solid #000; padding:3px; text-align:center; background:#f1f5f9;">Rekomendasi</th>
+                      <th style="border:1px solid #000; padding:3px; text-align:center; background:#f1f5f9;">Kategori Daya Pembeda</th>
+                      <th style="border:1px solid #000; padding:3px; text-align:center; background:#f1f5f9;">Kategori Validitas</th>
+                      <th style="border:1px solid #000; padding:3px; text-align:center; background:#f1f5f9;">Rekomendasi Guru</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -989,7 +954,7 @@
           if (dIndex >= 0.40) dCategory = 'Sangat Baik';
           else if (dIndex >= 0.30) dCategory = 'Baik';
           else if (dIndex >= 0.20) dCategory = 'Cukup';
-          else dCategory = 'Jelek';
+          else dCategory = 'Sangat Tidak Baik';
 
           // 3. Validitas Butir Soal (Korelasi Product Moment Pearson r_xy)
           let sumXY = 0;
@@ -2277,7 +2242,7 @@
                     <div>
                       <h2 className="text-xl font-bold text-slate-800">Tabel Analisis Kualitas & Validitas Butir Soal</h2>
                       <p className="text-xs text-slate-500">
-                        Menampilkan Tingkat Kesukaran (P), Daya Pembeda (D), Varians Butir (σ²), Koefisien Validitas (r<sub>xy</sub>), dan Status Kevalidan setiap nomor soal.
+                        Menampilkan Kategori Daya Pembeda, Kategori Validitas, dan Rekomendasi Tindak Lanjut Guru untuk setiap nomor soal.
                       </p>
                     </div>
                   </div>
@@ -2286,17 +2251,11 @@
                     <table className="w-full text-left text-xs border-collapse">
                       <thead>
                         <tr className="bg-slate-100 text-slate-800 font-bold border-b border-slate-200">
-                          <th className="p-2.5 text-center w-10 border-r border-slate-200">No</th>
+                          <th className="p-2.5 text-center w-12 border-r border-slate-200">No</th>
                           <th className="p-2.5 border-r border-slate-200">Jenis Soal</th>
-                          <th className="p-2.5 text-center border-r border-slate-200">Max</th>
-                          <th className="p-2.5 text-center border-r border-slate-200">Rata-Rata</th>
-                          <th className="p-2.5 text-center border-r border-slate-200" title="Varians Skor Butir">Varians (σ²)</th>
-                          <th className="p-2.5 text-center border-r border-slate-200" title="Indeks Tingkat Kesukaran">Kesukaran (P)</th>
-                          <th className="p-2.5 text-center border-r border-slate-200" title="Indeks Daya Pembeda">Daya Beda (D)</th>
-                          <th className="p-2.5 text-center border-r border-slate-200 bg-sky-50/70 text-sky-900" title="Korelasi Product Moment Pearson">r<sub>hitung</sub> (r<sub>xy</sub>)</th>
-                          <th className="p-2.5 text-center border-r border-slate-200 bg-sky-50/70 text-sky-900">r<sub>tabel</sub></th>
-                          <th className="p-2.5 text-center border-r border-slate-200 bg-sky-50/70 text-sky-900">Validitas Butir</th>
-                          <th className="p-2.5 text-center">Rekomendasi Tindak Lanjut</th>
+                          <th className="p-2.5 text-center border-r border-slate-200">Kategori Daya Pembeda</th>
+                          <th className="p-2.5 text-center border-r border-slate-200 bg-sky-50/70 text-sky-900">Kategori Validitas</th>
+                          <th className="p-2.5 text-center">Rekomendasi Guru</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-200">
@@ -2304,39 +2263,23 @@
                           <tr key={item.id} className="hover:bg-slate-50">
                             <td className="p-2.5 text-center font-bold text-slate-700 border-r border-slate-200">{item.nomor}</td>
                             <td className="p-2.5 font-semibold text-slate-800 border-r border-slate-200">{item.type}</td>
-                            <td className="p-2.5 text-center border-r border-slate-200">{item.maxScore}</td>
-                            <td className="p-2.5 text-center font-medium border-r border-slate-200">{item.avgScore}</td>
-                            <td className="p-2.5 text-center text-slate-600 border-r border-slate-200">{item.varianceFormatted}</td>
                             <td className="p-2.5 text-center border-r border-slate-200">
-                              <div className="font-bold text-slate-800">{item.pIndex}</div>
-                              <span className={`inline-block mt-0.5 px-2 py-0.5 rounded font-bold text-[10px] ${item.pCategory === 'Sedang' ? 'bg-sky-100 text-sky-800' : item.pCategory === 'Mudah' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
-                                {item.pCategory}
-                              </span>
-                            </td>
-                            <td className="p-2.5 text-center border-r border-slate-200">
-                              <div className="font-bold text-slate-800">{item.dIndex}</div>
-                              <span className={`inline-block mt-0.5 px-2 py-0.5 rounded font-bold text-[10px] ${item.dCategory === 'Sangat Baik' || item.dCategory === 'Baik' ? 'bg-emerald-100 text-emerald-800' : item.dCategory === 'Cukup' ? 'bg-sky-100 text-sky-800' : 'bg-rose-100 text-rose-800'}`}>
+                              <span className={`inline-block px-2.5 py-0.5 rounded font-bold text-[11px] ${item.dCategory === 'Sangat Baik' || item.dCategory === 'Baik' ? 'bg-emerald-100 text-emerald-800' : item.dCategory === 'Cukup' ? 'bg-sky-100 text-sky-800' : 'bg-rose-100 text-rose-800'}`}>
                                 {item.dCategory}
                               </span>
                             </td>
-                            <td className="p-2.5 text-center font-extrabold text-sky-900 bg-sky-50/30 border-r border-slate-200">
-                              {item.rxyFormatted}
-                            </td>
-                            <td className="p-2.5 text-center text-slate-500 bg-sky-50/30 border-r border-slate-200">
-                              {item.rTable}
-                            </td>
                             <td className="p-2.5 text-center bg-sky-50/30 border-r border-slate-200">
-                              <div>
+                              <div className="flex items-center justify-center gap-1.5">
                                 <span className={`px-2 py-0.5 rounded font-bold text-[10px] ${item.isValid ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>
                                   {item.validityStatus.toUpperCase()}
                                 </span>
-                              </div>
-                              <div className="text-[10px] text-slate-500 mt-0.5 font-medium">
-                                ({item.validityCategory})
+                                <span className="text-[11px] text-slate-600 font-semibold">
+                                  ({item.validityCategory})
+                                </span>
                               </div>
                             </td>
                             <td className="p-2.5 text-center font-bold">
-                              <span className={`px-2.5 py-1 rounded-full text-[10px] ${
+                              <span className={`px-2.5 py-1 rounded-full text-[11px] ${
                                 item.rekomendasi.includes('Diterima')
                                   ? 'bg-emerald-100 text-emerald-800'
                                   : item.rekomendasi.includes('Sebagian')
@@ -2390,7 +2333,7 @@
                       <ul className="text-[11px] text-slate-600 space-y-0.5">
                         <li>• <strong>Kesukaran (P):</strong> &lt;0.30 (Sulit), 0.30–0.70 (Sedang), &gt;0.70 (Mudah)</li>
                         <li>• <strong>Daya Beda (D):</strong> ≥0.40 (Sangat Baik), 0.30–0.39 (Baik)</li>
-                        <li>• <strong>Daya Beda (D):</strong> 0.20–0.29 (Cukup), &lt;0.20 (Jelek)</li>
+                        <li>• <strong>Daya Beda (D):</strong> 0.20–0.29 (Cukup), &lt;0.20 (Sangat Tidak Baik)</li>
                       </ul>
                     </div>
                   </div>
@@ -2974,18 +2917,11 @@
                         <table className="w-full text-left border-collapse border border-slate-800" style={{ fontSize: 'inherit' }}>
                           <thead>
                             <tr className="bg-slate-100 font-bold border-b border-slate-800">
-                              <th className="p-1 border border-slate-800 text-center w-8">No</th>
+                              <th className="p-1 border border-slate-800 text-center w-10">No</th>
                               <th className="p-1 border border-slate-800">Jenis Soal</th>
-                              <th className="p-1 border border-slate-800 text-center w-10">Max</th>
-                              <th className="p-1 border border-slate-800 text-center">Varians (σ²)</th>
-                              <th className="p-1 border border-slate-800 text-center">Kesukaran (P)</th>
-                              <th className="p-1 border border-slate-800 text-center">Kategori P</th>
-                              <th className="p-1 border border-slate-800 text-center">Daya Beda (D)</th>
-                              <th className="p-1 border border-slate-800 text-center">Kategori D</th>
-                              <th className="p-1 border border-slate-800 text-center">r<sub>hitung</sub> (r<sub>xy</sub>)</th>
-                              <th className="p-1 border border-slate-800 text-center">r<sub>tabel</sub></th>
-                              <th className="p-1 border border-slate-800 text-center">Validitas Butir</th>
-                              <th className="p-1 border border-slate-800 text-center">Rekomendasi</th>
+                              <th className="p-1 border border-slate-800 text-center">Kategori Daya Pembeda</th>
+                              <th className="p-1 border border-slate-800 text-center">Kategori Validitas</th>
+                              <th className="p-1 border border-slate-800 text-center">Rekomendasi Guru</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -2993,14 +2929,7 @@
                               <tr key={item.id} className="border-b border-slate-800">
                                 <td className="p-1 border border-slate-800 text-center">{item.nomor}</td>
                                 <td className="p-1 border border-slate-800">{item.type}</td>
-                                <td className="p-1 border border-slate-800 text-center">{item.maxScore}</td>
-                                <td className="p-1 border border-slate-800 text-center">{item.varianceFormatted}</td>
-                                <td className="p-1 border border-slate-800 text-center">{item.pIndex}</td>
-                                <td className="p-1 border border-slate-800 text-center">{item.pCategory}</td>
-                                <td className="p-1 border border-slate-800 text-center">{item.dIndex}</td>
                                 <td className="p-1 border border-slate-800 text-center">{item.dCategory}</td>
-                                <td className="p-1 border border-slate-800 text-center font-bold">{item.rxyFormatted}</td>
-                                <td className="p-1 border border-slate-800 text-center">{item.rTable}</td>
                                 <td className="p-1 border border-slate-800 text-center font-bold">{item.validityStatus} ({item.validityCategory})</td>
                                 <td className="p-1 border border-slate-800 text-center font-bold">{item.rekomendasi}</td>
                               </tr>
