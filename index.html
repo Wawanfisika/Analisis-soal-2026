@@ -15,6 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+  
   <!-- React 18, React DOM, Babel, SheetJS (XLSX), html2pdf -->
   <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
   <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
@@ -87,7 +88,6 @@
         display: block !important;
       }
 
-      /* Hilangkan pembatas lebar container utama dan scroll wrapper */
       main {
         max-width: none !important;
         width: 100% !important;
@@ -118,7 +118,6 @@
         padding: 0 !important;
       }
 
-      /* Pengaturan Tabel Cetak agar Rapi & Tidak Terpotong */
       table {
         width: 100% !important;
         max-width: 100% !important;
@@ -127,7 +126,7 @@
       }
 
       thead {
-        display: table-header-group !important; /* Header tabel otomatis berulang jika pindah halaman */
+        display: table-header-group !important;
       }
 
       tr {
@@ -142,7 +141,6 @@
         overflow-wrap: break-word !important;
       }
 
-      /* Mencegah blok ringkasan, rekomendasi, atau tanda tangan terpotong di tengah halaman */
       .avoid-break {
         break-inside: avoid !important;
         page-break-inside: avoid !important;
@@ -184,7 +182,7 @@
 
     const { useState, useEffect, useMemo, useRef } = React;
 
-    // Default Master Question Types & Labels
+    // Master Jenis Soal & Skor Maksimal Bawaan
     const QUESTION_TYPES = [
       { id: 'PG', label: 'Pilihan Ganda (PG)', defaultMaxScore: 2 },
       { id: 'PGK', label: 'Pilihan Ganda Kompleks (PGK)', defaultMaxScore: 4 },
@@ -205,36 +203,32 @@
       };
       if (n < 3) return 0.300;
       if (rTableMap[n]) return rTableMap[n];
-      // Pendekatan distribusi t untuk N > 40 (alpha = 0.05, t ≈ 1.96)
       const df = n - 2;
       const rApprox = 1.96 / Math.sqrt(df + 1.96 * 1.96);
       return Number(rApprox.toFixed(3));
     }
 
     function App() {
-      // Active Tab State
       const [activeTab, setActiveTab] = useState('input');
-
-      // Cloud Save & Auth States
       const [user, setUser] = useState(null);
       const [cloudStatus, setCloudStatus] = useState('idle');
 
-      // Print Font, Scale & Style Customization
+      // Pengaturan Font & Skala Cetak
       const [fontFamily, setFontFamily] = useState('Inter');
       const [fontSize, setFontSize] = useState('8.5pt');
-      const [printScaleMode, setPrintScaleMode] = useState('auto'); // 'auto' atau angka persen (100, 90, 80, dst)
+      const [printScaleMode, setPrintScaleMode] = useState('auto');
       const [measuredScale, setMeasuredScale] = useState(1);
       const printContentRef = useRef(null);
       const printSheetRef = useRef(null);
 
-      // Validity Threshold Mode ('rtabel' = Otomatis r-tabel 5% atau 'custom' = Nilai batas kustom misal 0.30)
+      // Pengaturan Ambang Batas Validitas
       const [validityMode, setValidityMode] = useState('rtabel');
       const [customRThreshold, setCustomRThreshold] = useState(0.30);
 
-      // Reset Modal Confirmation State (menghindari window.confirm)
+      // Modal Reset Konfirmasi
       const [showResetModal, setShowResetModal] = useState(false);
 
-      // State untuk Generator Cepat Daftar Soal per Jenis (Bulk Configuration)
+      // Konfigurasi Generator Cepat Soal
       const [bulkQuestionConfig, setBulkQuestionConfig] = useState({
         PG: { count: 10, maxScore: 2 },
         PGK: { count: 0, maxScore: 4 },
@@ -243,9 +237,9 @@
         Isian: { count: 0, maxScore: 5 },
         Uraian: { count: 0, maxScore: 10 }
       });
-      const [bulkMode, setBulkMode] = useState('replace'); // 'replace' (ganti daftar) atau 'append' (tambahkan ke akhir)
+      const [bulkMode, setBulkMode] = useState('replace');
 
-      // Header & Exam Metadata State
+      // Identitas & Header Ujian
       const [headerData, setHeaderData] = useState({
         instansi: 'YAYASAN BUAHATI ISLAMIC SCHOOL',
         namaSekolah: 'SMAIT BUAHATI ISLAMIC SCHOOL MAMUJU',
@@ -259,7 +253,7 @@
         logoUrl: 'https://placehold.co/120x120/0284c7/ffffff?text=SMAIT'
       });
 
-      // Bobot Jenis Soal (Percentage Weights for Grade Calculation)
+      // Bobot Penilaian (%)
       const [weights, setWeights] = useState({
         PG: 30,
         PGK: 20,
@@ -269,7 +263,7 @@
         Uraian: 15
       });
 
-      // Soal / Questions Setup State
+      // Daftar Soal
       const [questions, setQuestions] = useState([
         { id: 'q1', nomor: 1, type: 'PG', maxScore: 2 },
         { id: 'q2', nomor: 2, type: 'PG', maxScore: 2 },
@@ -284,7 +278,7 @@
         { id: 'q11', nomor: 11, type: 'Uraian', maxScore: 10 }
       ]);
 
-      // Data Siswa & Skor Matrix State
+      // Daftar Siswa & Skor
       const [students, setStudents] = useState([
         {
           id: 's1',
@@ -318,7 +312,7 @@
         }
       ]);
 
-      // Signatures Section State
+      // Penandatangan Laporan
       const [signatures, setSignatures] = useState([
         {
           id: 'sig1',
@@ -338,7 +332,7 @@
         }
       ]);
 
-      // Hitung rasio skala presisi secara real-time agar tabel 40+ soal tidak pernah keluar kertas
+      // Hitung skala otomatis agar pas lebar F4 Landscape
       useEffect(() => {
         if (activeTab !== 'cetak') return;
 
@@ -352,7 +346,6 @@
             return;
           }
 
-          // Reset sementara untuk mengukur lebar aktual tabel
           contentEl.style.transform = 'none';
           contentEl.style.width = '100%';
 
@@ -376,6 +369,7 @@
         };
       }, [activeTab, questions.length, students.length, fontSize, fontFamily, printScaleMode]);
 
+      // Autentikasi Firebase
       useEffect(() => {
         if (!auth) return;
         const initAuth = async () => {
@@ -386,7 +380,6 @@
               await signInAnonymously(auth);
             }
           } catch (err) {
-            console.error("Auth error:", err);
             try {
               await signInAnonymously(auth);
             } catch (e2) {
@@ -402,6 +395,7 @@
         return () => unsubscribe();
       }, []);
 
+      // Muat Data Cloud
       useEffect(() => {
         if (!db || !user) return;
         const docRef = doc(db, 'artifacts', appId, 'users', user.uid, 'exam_backups', 'current_session');
@@ -428,6 +422,7 @@
         loadSavedData();
       }, [user]);
 
+      // Simpan Otomatis ke Cloud
       useEffect(() => {
         if (!db || !user) return;
         setCloudStatus('saving');
@@ -463,7 +458,6 @@
       const [loginPass, setLoginPass] = useState('');
       const [loginError, setLoginError] = useState('');
 
-      // Notification Feedback Box
       const [toastMessage, setToastMessage] = useState('');
       const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
 
@@ -472,7 +466,421 @@
         setTimeout(() => setToastMessage(''), 3000);
       };
 
-      // Unduh Langsung File PDF (F4 Landscape) menggunakan html2pdf
+      // Total Skor Mentah Maksimal
+      const totalMaxRawScore = useMemo(() => {
+        return questions.reduce((sum, q) => sum + (Number(q.maxScore) || 0), 0);
+      }, [questions]);
+
+      // Total Persentase Bobot
+      const totalWeightPercent = useMemo(() => {
+        return Object.values(weights).reduce((sum, w) => sum + (Number(w) || 0), 0);
+      }, [weights]);
+
+      // Kalkulasi Nilai Akhir Siswa
+      const processedStudents = useMemo(() => {
+        return students.map((student, idx) => {
+          let totalRawScore = 0;
+
+          const typeAchieved = { PG: 0, PGK: 0, Memasangkan: 0, BS: 0, Isian: 0, Uraian: 0 };
+          const typeMax = { PG: 0, PGK: 0, Memasangkan: 0, BS: 0, Isian: 0, Uraian: 0 };
+
+          questions.forEach(q => {
+            const score = Number(student.scores[q.id]) || 0;
+            const maxSc = Number(q.maxScore) || 0;
+            totalRawScore += score;
+
+            if (typeAchieved[q.type] !== undefined) {
+              typeAchieved[q.type] += score;
+              typeMax[q.type] += maxSc;
+            }
+          });
+
+          let weightedScore = 0;
+          Object.keys(weights).forEach(type => {
+            if (typeMax[type] > 0) {
+              const ratio = typeAchieved[type] / typeMax[type];
+              weightedScore += ratio * (Number(weights[type]) || 0);
+            }
+          });
+
+          const rawPercentage = totalMaxRawScore > 0 ? (totalRawScore / totalMaxRawScore) * 100 : 0;
+          const finalScore = totalWeightPercent > 0 ? Number(weightedScore.toFixed(1)) : Number(rawPercentage.toFixed(1));
+          const isPass = finalScore >= (Number(headerData.kktp) || 75);
+
+          return {
+            ...student,
+            no: idx + 1,
+            totalRawScore,
+            finalScore,
+            isPass,
+            typeAchieved,
+            typeMax
+          };
+        });
+      }, [students, questions, weights, totalMaxRawScore, totalWeightPercent, headerData.kktp]);
+
+      // Statistik Kelas
+      const classStats = useMemo(() => {
+        if (processedStudents.length === 0) return { avg: 0, highest: 0, lowest: 0, passCount: 0, failCount: 0, passRate: 0 };
+
+        const scores = processedStudents.map(s => s.finalScore);
+        const sum = scores.reduce((a, b) => a + b, 0);
+        const avg = (sum / scores.length).toFixed(1);
+        const highest = Math.max(...scores);
+        const lowest = Math.min(...scores);
+        const passCount = processedStudents.filter(s => s.isPass).length;
+        const failCount = processedStudents.length - passCount;
+        const passRate = ((passCount / processedStudents.length) * 100).toFixed(1);
+
+        return { avg, highest, lowest, passCount, failCount, passRate };
+      }, [processedStudents]);
+
+      // Analisis Butir Soal (Kesukaran, Daya Pembeda, Validitas & Rekomendasi)
+      const itemAnalysis = useMemo(() => {
+        const n = processedStudents.length;
+        if (n === 0 || questions.length === 0) return [];
+
+        const sorted = [...processedStudents].sort((a, b) => b.totalRawScore - a.totalRawScore);
+        const groupSize = Math.max(1, Math.round(sorted.length * 0.27));
+        const upperGroup = sorted.slice(0, groupSize);
+        const lowerGroup = sorted.slice(-groupSize);
+
+        const yValues = processedStudents.map(s => s.totalRawScore);
+        const sumY = yValues.reduce((a, b) => a + b, 0);
+        const sumY2 = yValues.reduce((a, b) => a + b * b, 0);
+
+        const rTableAuto = getRTable05(n);
+        const activeRThreshold = validityMode === 'rtabel' ? rTableAuto : Number(customRThreshold) || 0.30;
+
+        return questions.map((q) => {
+          const maxScore = Number(q.maxScore) || 1;
+          const xValues = processedStudents.map(s => Number(s.scores[q.id]) || 0);
+
+          const sumX = xValues.reduce((a, b) => a + b, 0);
+          const sumX2 = xValues.reduce((a, b) => a + b * b, 0);
+          const avgScore = sumX / n;
+
+          const itemVariance = n > 1
+            ? xValues.reduce((acc, val) => acc + Math.pow(val - avgScore, 2), 0) / n
+            : 0;
+
+          // Tingkat Kesukaran (P)
+          const pIndex = avgScore / maxScore;
+          let pCategory = 'Sedang';
+          if (pIndex > 0.70) pCategory = 'Mudah';
+          else if (pIndex < 0.30) pCategory = 'Sulit';
+
+          // Daya Pembeda (D)
+          const upperAvg = upperGroup.reduce((sum, s) => sum + (Number(s.scores[q.id]) || 0), 0) / groupSize;
+          const lowerAvg = lowerGroup.reduce((sum, s) => sum + (Number(s.scores[q.id]) || 0), 0) / groupSize;
+          const dIndex = (upperAvg - lowerAvg) / maxScore;
+
+          let dCategory = 'Cukup';
+          if (dIndex >= 0.40) dCategory = 'Sangat Baik';
+          else if (dIndex >= 0.30) dCategory = 'Baik';
+          else if (dIndex >= 0.20) dCategory = 'Cukup';
+          else dCategory = 'Sangat Tidak Baik';
+
+          // Validitas Butir (r_xy)
+          let sumXY = 0;
+          for (let i = 0; i < n; i++) {
+            sumXY += xValues[i] * yValues[i];
+          }
+          const numerator = (n * sumXY) - (sumX * sumY);
+          const denomX = (n * sumX2) - (sumX * sumX);
+          const denomY = (n * sumY2) - (sumY * sumY);
+          const denominator = Math.sqrt(Math.max(0, denomX * denomY));
+
+          const rxy = denominator > 0 ? numerator / denominator : 0;
+
+          const isValid = rxy >= activeRThreshold;
+          const validityStatus = isValid ? 'Valid' : 'Tidak Valid';
+
+          let validityCategory = 'Sangat Rendah';
+          if (rxy >= 0.80) validityCategory = 'Sangat Tinggi';
+          else if (rxy >= 0.60) validityCategory = 'Tinggi';
+          else if (rxy >= 0.40) validityCategory = 'Cukup';
+          else if (rxy >= 0.20) validityCategory = 'Rendah';
+          else validityCategory = 'Sangat Rendah';
+
+          // Rekomendasi Terpadu
+          let rekomendasi = 'Diterima (Bank Soal)';
+          if (!isValid && dIndex < 0.20) {
+            rekomendasi = 'Dibuang / Ganti Baru';
+          } else if (!isValid || dIndex < 0.20 || pIndex < 0.15 || pIndex > 0.90) {
+            rekomendasi = 'Revisi Total';
+          } else if (dIndex < 0.30 || pIndex < 0.30 || pIndex > 0.70) {
+            rekomendasi = 'Direvisi Sebagian';
+          }
+
+          return {
+            ...q,
+            avgScore: avgScore.toFixed(2),
+            variance: itemVariance,
+            varianceFormatted: itemVariance.toFixed(3),
+            pIndex: pIndex.toFixed(2),
+            pCategory,
+            dIndex: dIndex.toFixed(2),
+            dCategory,
+            rxy: rxy,
+            rxyFormatted: rxy.toFixed(3),
+            rTable: activeRThreshold.toFixed(3),
+            isValid,
+            validityStatus,
+            validityCategory,
+            rekomendasi
+          };
+        });
+      }, [questions, processedStudents, validityMode, customRThreshold]);
+
+      // Rekapitulasi Pengelompokan Nomor Soal Per Kategori (Validitas, Daya Beda, Kesukaran & Rekomendasi)
+      const categorizedItemSummary = useMemo(() => {
+        const formatNums = (arr) => arr.length > 0 ? arr.map(i => i.nomor).join(', ') : '-';
+        const total = itemAnalysis.length || 1;
+        const calcPct = (count) => itemAnalysis.length > 0 ? ((count / total) * 100).toFixed(1) + '%' : '0%';
+
+        // 1. Kategori Validitas Butir
+        const validItems = itemAnalysis.filter(i => i.isValid);
+        const invalidItems = itemAnalysis.filter(i => !i.isValid);
+
+        // 2. Kategori Daya Pembeda (D)
+        const dSangatBaik = itemAnalysis.filter(i => i.dCategory === 'Sangat Baik');
+        const dBaik = itemAnalysis.filter(i => i.dCategory === 'Baik');
+        const dCukup = itemAnalysis.filter(i => i.dCategory === 'Cukup');
+        const dTidakBaik = itemAnalysis.filter(i => i.dCategory === 'Sangat Tidak Baik');
+
+        // 3. Kategori Tingkat Kesukaran (P)
+        const pMudah = itemAnalysis.filter(i => i.pCategory === 'Mudah');
+        const pSedang = itemAnalysis.filter(i => i.pCategory === 'Sedang');
+        const pSulit = itemAnalysis.filter(i => i.pCategory === 'Sulit');
+
+        // 4. Kategori Rekomendasi Tindak Lanjut
+        const recDiterima = itemAnalysis.filter(i => i.rekomendasi.includes('Diterima'));
+        const recRevisiSebagian = itemAnalysis.filter(i => i.rekomendasi.includes('Sebagian'));
+        const recRevisiTotal = itemAnalysis.filter(i => i.rekomendasi.includes('Total'));
+        const recDibuang = itemAnalysis.filter(i => i.rekomendasi.includes('Dibuang'));
+
+        return [
+          {
+            aspect: 'Validitas Butir Soal',
+            category: 'Valid (r_hitung ≥ r_tabel)',
+            badgeTone: 'emerald',
+            items: validItems,
+            count: validItems.length,
+            percent: calcPct(validItems.length),
+            numbersText: formatNums(validItems)
+          },
+          {
+            aspect: 'Validitas Butir Soal',
+            category: 'Tidak Valid / Drop (r_hitung < r_tabel)',
+            badgeTone: 'rose',
+            items: invalidItems,
+            count: invalidItems.length,
+            percent: calcPct(invalidItems.length),
+            numbersText: formatNums(invalidItems)
+          },
+          {
+            aspect: 'Daya Pembeda (D)',
+            category: 'Sangat Baik (D ≥ 0.40)',
+            badgeTone: 'emerald',
+            items: dSangatBaik,
+            count: dSangatBaik.length,
+            percent: calcPct(dSangatBaik.length),
+            numbersText: formatNums(dSangatBaik)
+          },
+          {
+            aspect: 'Daya Pembeda (D)',
+            category: 'Baik (0.30 – 0.39)',
+            badgeTone: 'emerald',
+            items: dBaik,
+            count: dBaik.length,
+            percent: calcPct(dBaik.length),
+            numbersText: formatNums(dBaik)
+          },
+          {
+            aspect: 'Daya Pembeda (D)',
+            category: 'Cukup (0.20 – 0.29)',
+            badgeTone: 'sky',
+            items: dCukup,
+            count: dCukup.length,
+            percent: calcPct(dCukup.length),
+            numbersText: formatNums(dCukup)
+          },
+          {
+            aspect: 'Daya Pembeda (D)',
+            category: 'Sangat Tidak Baik (D < 0.20)',
+            badgeTone: 'rose',
+            items: dTidakBaik,
+            count: dTidakBaik.length,
+            percent: calcPct(dTidakBaik.length),
+            numbersText: formatNums(dTidakBaik)
+          },
+          {
+            aspect: 'Tingkat Kesukaran (P)',
+            category: 'Mudah (P > 0.70)',
+            badgeTone: 'sky',
+            items: pMudah,
+            count: pMudah.length,
+            percent: calcPct(pMudah.length),
+            numbersText: formatNums(pMudah)
+          },
+          {
+            aspect: 'Tingkat Kesukaran (P)',
+            category: 'Sedang / Proporsional (0.30 – 0.70)',
+            badgeTone: 'emerald',
+            items: pSedang,
+            count: pSedang.length,
+            percent: calcPct(pSedang.length),
+            numbersText: formatNums(pSedang)
+          },
+          {
+            aspect: 'Tingkat Kesukaran (P)',
+            category: 'Sulit (P < 0.30)',
+            badgeTone: 'amber',
+            items: pSulit,
+            count: pSulit.length,
+            percent: calcPct(pSulit.length),
+            numbersText: formatNums(pSulit)
+          },
+          {
+            aspect: 'Rekomendasi Guru',
+            category: 'Diterima (Layak Bank Soal)',
+            badgeTone: 'emerald',
+            items: recDiterima,
+            count: recDiterima.length,
+            percent: calcPct(recDiterima.length),
+            numbersText: formatNums(recDiterima)
+          },
+          {
+            aspect: 'Rekomendasi Guru',
+            category: 'Direvisi Sebagian',
+            badgeTone: 'amber',
+            items: recRevisiSebagian,
+            count: recRevisiSebagian.length,
+            percent: calcPct(recRevisiSebagian.length),
+            numbersText: formatNums(recRevisiSebagian)
+          },
+          {
+            aspect: 'Rekomendasi Guru',
+            category: 'Revisi Total',
+            badgeTone: 'rose',
+            items: recRevisiTotal,
+            count: recRevisiTotal.length,
+            percent: calcPct(recRevisiTotal.length),
+            numbersText: formatNums(recRevisiTotal)
+          },
+          {
+            aspect: 'Rekomendasi Guru',
+            category: 'Dibuang / Ganti Baru',
+            badgeTone: 'rose',
+            items: recDibuang,
+            count: recDibuang.length,
+            percent: calcPct(recDibuang.length),
+            numbersText: formatNums(recDibuang)
+          }
+        ];
+      }, [itemAnalysis]);
+
+      // Perhitungan Reliabilitas Instrumen Tes
+      const reliabilityStats = useMemo(() => {
+        const n = processedStudents.length;
+        const k = questions.length;
+        if (n < 2 || k < 2) {
+          return {
+            cronbachAlpha: 0,
+            cronbachFormatted: '0.000',
+            spearmanBrown: 0,
+            spearmanFormatted: '0.000',
+            sumItemVariance: '0.000',
+            totalVariance: '0.000',
+            stdDevTotal: '0.00',
+            category: 'Data Belum Cukup',
+            status: 'Minimal 2 Siswa & 2 Soal',
+            validCount: 0,
+            invalidCount: 0,
+            validPercent: '0.0',
+            rTableUsed: getRTable05(n).toFixed(3)
+          };
+        }
+
+        const sumItemVar = itemAnalysis.reduce((acc, item) => acc + (item.variance || 0), 0);
+        const totalScores = processedStudents.map(s => s.totalRawScore);
+        const meanTotal = totalScores.reduce((a, b) => a + b, 0) / n;
+        const totalVar = totalScores.reduce((acc, val) => acc + Math.pow(val - meanTotal, 2), 0) / n;
+        const stdDev = Math.sqrt(totalVar);
+
+        let alpha = 0;
+        if (totalVar > 0) {
+          alpha = (k / (k - 1)) * (1 - (sumItemVar / totalVar));
+        }
+        alpha = Math.max(-1, Math.min(1, alpha));
+
+        const oddScores = processedStudents.map(s => {
+          return questions
+            .filter((_, idx) => idx % 2 === 0)
+            .reduce((sum, q) => sum + (Number(s.scores[q.id]) || 0), 0);
+        });
+        const evenScores = processedStudents.map(s => {
+          return questions
+            .filter((_, idx) => idx % 2 === 1)
+            .reduce((sum, q) => sum + (Number(s.scores[q.id]) || 0), 0);
+        });
+
+        const sumOdd = oddScores.reduce((a, b) => a + b, 0);
+        const sumEven = evenScores.reduce((a, b) => a + b, 0);
+        const sumOdd2 = oddScores.reduce((a, b) => a + b * b, 0);
+        const sumEven2 = evenScores.reduce((a, b) => a + b * b, 0);
+        let sumOddEven = 0;
+        for (let i = 0; i < n; i++) {
+          sumOddEven += oddScores[i] * evenScores[i];
+        }
+        const numOE = (n * sumOddEven) - (sumOdd * sumEven);
+        const denOE = Math.sqrt(Math.max(0, ((n * sumOdd2) - (sumOdd * sumOdd)) * ((n * sumEven2) - (sumEven * sumEven))));
+        const rHalf = denOE > 0 ? numOE / denOE : 0;
+        const spearmanBrown = (1 + Math.abs(rHalf)) > 0 ? (2 * rHalf) / (1 + Math.abs(rHalf)) : 0;
+
+        let category = 'Sangat Rendah';
+        let status = 'Tidak Reliabel';
+        if (alpha >= 0.80) {
+          category = 'Sangat Tinggi';
+          status = 'Sangat Reliabel';
+        } else if (alpha >= 0.60) {
+          category = 'Tinggi';
+          status = 'Reliabel';
+        } else if (alpha >= 0.40) {
+          category = 'Sedang / Cukup';
+          status = 'Cukup Reliabel';
+        } else if (alpha >= 0.20) {
+          category = 'Rendah';
+          status = 'Kurang Reliabel';
+        } else {
+          category = 'Sangat Rendah';
+          status = 'Tidak Reliabel';
+        }
+
+        const validCount = itemAnalysis.filter(i => i.isValid).length;
+        const invalidCount = k - validCount;
+        const validPercent = ((validCount / k) * 100).toFixed(1);
+        const activeRThreshold = validityMode === 'rtabel' ? getRTable05(n) : (Number(customRThreshold) || 0.30);
+
+        return {
+          cronbachAlpha: alpha,
+          cronbachFormatted: alpha.toFixed(3),
+          spearmanBrown,
+          spearmanFormatted: spearmanBrown.toFixed(3),
+          sumItemVariance: sumItemVar.toFixed(3),
+          totalVariance: totalVar.toFixed(3),
+          stdDevTotal: stdDev.toFixed(2),
+          category,
+          status,
+          validCount,
+          invalidCount,
+          validPercent,
+          rTableUsed: activeRThreshold.toFixed(3)
+        };
+      }, [processedStudents, questions, itemAnalysis, validityMode, customRThreshold]);
+
+      // Unduh PDF
       const handleDownloadPDF = async () => {
         if (activeTab !== 'cetak') {
           setActiveTab('cetak');
@@ -506,14 +914,13 @@
           const safeClass = (headerData.kelas || 'Kelas').replace(/[^a-zA-Z0-9]/g, '_');
           const fileName = `Laporan_Analisis_Soal_${safeSubject}_${safeClass}.pdf`;
 
-          // Sementara hilangkan bayangan & border luar agar hasil PDF bersih
           const originalBoxShadow = element.style.boxShadow;
           const originalBorder = element.style.border;
           element.style.boxShadow = 'none';
           element.style.border = 'none';
 
           const opt = {
-            margin: [6, 6, 6, 6], // Margin 6mm
+            margin: [6, 6, 6, 6],
             filename: fileName,
             image: { type: 'jpeg', quality: 0.98 },
             html2canvas: {
@@ -524,7 +931,7 @@
             },
             jsPDF: {
               unit: 'mm',
-              format: [330, 215.9], // Ukuran F4 / Folio Landscape
+              format: [330, 215.9],
               orientation: 'landscape'
             },
             pagebreak: { mode: ['css', 'legacy'], avoid: ['.avoid-break', 'tr'] }
@@ -543,7 +950,7 @@
         }
       };
 
-      // Unduh Langsung File Microsoft Word (.doc) Kompatibel F4 Landscape
+      // Unduh Word (.doc) dengan tabel Bagian II per Kategori
       const handleDownloadDOC = () => {
         try {
           const safeSubject = (headerData.mataPelajaran || 'Ujian').replace(/[^a-zA-Z0-9]/g, '_');
@@ -571,13 +978,12 @@
             `;
           }).join('');
 
-          const itemRows = itemAnalysis.map(item => `
+          // Baris rekap per kategori untuk Word (.doc)
+          const categoryRows = categorizedItemSummary.map(row => `
             <tr>
-              <td style="border:1px solid #000; padding:3px; text-align:center;">${item.nomor}</td>
-              <td style="border:1px solid #000; padding:3px;">${item.type}</td>
-              <td style="border:1px solid #000; padding:3px; text-align:center;">${item.dCategory}</td>
-              <td style="border:1px solid #000; padding:3px; text-align:center; font-weight:bold;">${item.validityStatus} (${item.validityCategory})</td>
-              <td style="border:1px solid #000; padding:3px; text-align:center; font-weight:bold;">${item.rekomendasi}</td>
+              <td style="border:1px solid #000; padding:3px 5px; font-weight:bold;">${row.aspect} — ${row.category}</td>
+              <td style="border:1px solid #000; padding:3px 5px; text-align:center; font-weight:bold;">${row.count} Soal (${row.percent})</td>
+              <td style="border:1px solid #000; padding:3px 5px; font-weight:bold;">${row.numbersText}</td>
             </tr>
           `).join('');
 
@@ -671,15 +1077,13 @@
                 <table style="margin-bottom:12px;">
                   <thead>
                     <tr>
-                      <th style="border:1px solid #000; padding:3px; text-align:center; background:#f1f5f9;">No</th>
-                      <th style="border:1px solid #000; padding:3px; text-align:left; background:#f1f5f9;">Jenis Soal</th>
-                      <th style="border:1px solid #000; padding:3px; text-align:center; background:#f1f5f9;">Kategori Daya Pembeda</th>
-                      <th style="border:1px solid #000; padding:3px; text-align:center; background:#f1f5f9;">Kategori Validitas</th>
-                      <th style="border:1px solid #000; padding:3px; text-align:center; background:#f1f5f9;">Rekomendasi Guru</th>
+                      <th style="border:1px solid #000; padding:4px; text-align:left; background:#f1f5f9; width:35%;">Aspek &amp; Kriteria</th>
+                      <th style="border:1px solid #000; padding:4px; text-align:center; background:#f1f5f9; width:20%;">Jumlah &amp; Persentase</th>
+                      <th style="border:1px solid #000; padding:4px; text-align:left; background:#f1f5f9; width:45%;">Nomor Butir Soal</th>
                     </tr>
                   </thead>
                   <tbody>
-                    ${itemRows}
+                    ${categoryRows}
                   </tbody>
                 </table>
 
@@ -737,7 +1141,7 @@
         try {
           const backupObj = {
             application: "Aplikasi Analisis Soal Ujian - SMAIT Buahati",
-            version: "1.1",
+            version: "1.2",
             exportDate: new Date().toISOString(),
             headerData,
             weights,
@@ -761,7 +1165,6 @@
           URL.revokeObjectURL(url);
           showToast('File cadangan data (.json) berhasil diunduh!');
         } catch (e) {
-          console.error("Backup JSON export error:", e);
           showToast('Gagal mengunduh file cadangan data.');
         }
       };
@@ -787,7 +1190,6 @@
               showToast('Format file backup JSON tidak valid.');
             }
           } catch (err) {
-            console.error("Backup JSON import error:", err);
             showToast('Gagal membaca file JSON. Pastikan file tidak rusak.');
           }
         };
@@ -838,283 +1240,6 @@
         showToast('Berhasil keluar dari akun.');
       };
 
-      // Total Maximum Raw Score Calculation
-      const totalMaxRawScore = useMemo(() => {
-        return questions.reduce((sum, q) => sum + (Number(q.maxScore) || 0), 0);
-      }, [questions]);
-
-      // Weight percentage total check
-      const totalWeightPercent = useMemo(() => {
-        return Object.values(weights).reduce((sum, w) => sum + (Number(w) || 0), 0);
-      }, [weights]);
-
-      // Calculated Student Final Scores
-      const processedStudents = useMemo(() => {
-        return students.map((student, idx) => {
-          let totalRawScore = 0;
-
-          const typeAchieved = { PG: 0, PGK: 0, Memasangkan: 0, BS: 0, Isian: 0, Uraian: 0 };
-          const typeMax = { PG: 0, PGK: 0, Memasangkan: 0, BS: 0, Isian: 0, Uraian: 0 };
-
-          questions.forEach(q => {
-            const score = Number(student.scores[q.id]) || 0;
-            const maxSc = Number(q.maxScore) || 0;
-            totalRawScore += score;
-
-            if (typeAchieved[q.type] !== undefined) {
-              typeAchieved[q.type] += score;
-              typeMax[q.type] += maxSc;
-            }
-          });
-
-          let weightedScore = 0;
-          Object.keys(weights).forEach(type => {
-            if (typeMax[type] > 0) {
-              const ratio = typeAchieved[type] / typeMax[type];
-              weightedScore += ratio * (Number(weights[type]) || 0);
-            }
-          });
-
-          const rawPercentage = totalMaxRawScore > 0 ? (totalRawScore / totalMaxRawScore) * 100 : 0;
-          const finalScore = totalWeightPercent > 0 ? Number(weightedScore.toFixed(1)) : Number(rawPercentage.toFixed(1));
-
-          const isPass = finalScore >= (Number(headerData.kktp) || 75);
-
-          return {
-            ...student,
-            no: idx + 1,
-            totalRawScore,
-            finalScore,
-            isPass,
-            typeAchieved,
-            typeMax
-          };
-        });
-      }, [students, questions, weights, totalMaxRawScore, totalWeightPercent, headerData.kktp]);
-
-      const classStats = useMemo(() => {
-        if (processedStudents.length === 0) return { avg: 0, highest: 0, lowest: 0, passCount: 0, failCount: 0, passRate: 0 };
-
-        const scores = processedStudents.map(s => s.finalScore);
-        const sum = scores.reduce((a, b) => a + b, 0);
-        const avg = (sum / scores.length).toFixed(1);
-        const highest = Math.max(...scores);
-        const lowest = Math.min(...scores);
-        const passCount = processedStudents.filter(s => s.isPass).length;
-        const failCount = processedStudents.length - passCount;
-        const passRate = ((passCount / processedStudents.length) * 100).toFixed(1);
-
-        return { avg, highest, lowest, passCount, failCount, passRate };
-      }, [processedStudents]);
-
-      // Analisis Butir Soal + Validitas (Pearson Product Moment r_xy) + Varians Butir
-      const itemAnalysis = useMemo(() => {
-        const n = processedStudents.length;
-        if (n === 0 || questions.length === 0) return [];
-
-        const sorted = [...processedStudents].sort((a, b) => b.totalRawScore - a.totalRawScore);
-        const groupSize = Math.max(1, Math.round(sorted.length * 0.27));
-        const upperGroup = sorted.slice(0, groupSize);
-        const lowerGroup = sorted.slice(-groupSize);
-
-        // Persiapan variabel Y (Total Skor Mentah Siswa) untuk korelasi Product Moment Pearson
-        const yValues = processedStudents.map(s => s.totalRawScore);
-        const sumY = yValues.reduce((a, b) => a + b, 0);
-        const sumY2 = yValues.reduce((a, b) => a + b * b, 0);
-
-        // Nilai r-tabel berdasarkan N (atau batas kustom)
-        const rTableAuto = getRTable05(n);
-        const activeRThreshold = validityMode === 'rtabel' ? rTableAuto : Number(customRThreshold) || 0.30;
-
-        return questions.map((q) => {
-          const maxScore = Number(q.maxScore) || 1;
-          const xValues = processedStudents.map(s => Number(s.scores[q.id]) || 0);
-
-          const sumX = xValues.reduce((a, b) => a + b, 0);
-          const sumX2 = xValues.reduce((a, b) => a + b * b, 0);
-          const avgScore = sumX / n;
-
-          // Varians Butir Soal (Populasi / Sampel konsisten untuk Cronbach Alpha)
-          const itemVariance = n > 1
-            ? xValues.reduce((acc, val) => acc + Math.pow(val - avgScore, 2), 0) / n
-            : 0;
-
-          // 1. Tingkat Kesukaran (P)
-          const pIndex = avgScore / maxScore;
-          let pCategory = 'Sedang';
-          if (pIndex > 0.70) pCategory = 'Mudah';
-          else if (pIndex < 0.30) pCategory = 'Sulit';
-
-          // 2. Daya Pembeda (D)
-          const upperAvg = upperGroup.reduce((sum, s) => sum + (Number(s.scores[q.id]) || 0), 0) / groupSize;
-          const lowerAvg = lowerGroup.reduce((sum, s) => sum + (Number(s.scores[q.id]) || 0), 0) / groupSize;
-          const dIndex = (upperAvg - lowerAvg) / maxScore;
-
-          let dCategory = 'Cukup';
-          if (dIndex >= 0.40) dCategory = 'Sangat Baik';
-          else if (dIndex >= 0.30) dCategory = 'Baik';
-          else if (dIndex >= 0.20) dCategory = 'Cukup';
-          else dCategory = 'Sangat Tidak Baik';
-
-          // 3. Validitas Butir Soal (Korelasi Product Moment Pearson r_xy)
-          let sumXY = 0;
-          for (let i = 0; i < n; i++) {
-            sumXY += xValues[i] * yValues[i];
-          }
-          const numerator = (n * sumXY) - (sumX * sumY);
-          const denomX = (n * sumX2) - (sumX * sumX);
-          const denomY = (n * sumY2) - (sumY * sumY);
-          const denominator = Math.sqrt(Math.max(0, denomX * denomY));
-
-          const rxy = denominator > 0 ? numerator / denominator : 0;
-
-          // Status Validitas & Kategori Interpretasi (Guilford / Arikunto)
-          const isValid = rxy >= activeRThreshold;
-          const validityStatus = isValid ? 'Valid' : 'Tidak Valid';
-
-          let validityCategory = 'Sangat Rendah';
-          if (rxy >= 0.80) validityCategory = 'Sangat Tinggi';
-          else if (rxy >= 0.60) validityCategory = 'Tinggi';
-          else if (rxy >= 0.40) validityCategory = 'Cukup';
-          else if (rxy >= 0.20) validityCategory = 'Rendah';
-          else validityCategory = 'Sangat Rendah';
-
-          // 4. Rekomendasi Terpadu (Mempertimbangkan Validitas, Daya Beda, dan Kesukaran)
-          let rekomendasi = 'Diterima (Bank Soal)';
-          if (!isValid && dIndex < 0.20) {
-            rekomendasi = 'Dibuang / Ganti Baru';
-          } else if (!isValid || dIndex < 0.20 || pIndex < 0.15 || pIndex > 0.90) {
-            rekomendasi = 'Revisi Total';
-          } else if (dIndex < 0.30 || pIndex < 0.30 || pIndex > 0.70) {
-            rekomendasi = 'Direvisi Sebagian';
-          }
-
-          return {
-            ...q,
-            avgScore: avgScore.toFixed(2),
-            variance: itemVariance,
-            varianceFormatted: itemVariance.toFixed(3),
-            pIndex: pIndex.toFixed(2),
-            pCategory,
-            dIndex: dIndex.toFixed(2),
-            dCategory,
-            rxy: rxy,
-            rxyFormatted: rxy.toFixed(3),
-            rTable: activeRThreshold.toFixed(3),
-            isValid,
-            validityStatus,
-            validityCategory,
-            rekomendasi
-          };
-        });
-      }, [questions, processedStudents, validityMode, customRThreshold]);
-
-      // Perhitungan Reliabilitas Instrumen Tes (Cronbach's Alpha & Split-Half Spearman-Brown)
-      const reliabilityStats = useMemo(() => {
-        const n = processedStudents.length;
-        const k = questions.length;
-        if (n < 2 || k < 2) {
-          return {
-            cronbachAlpha: 0,
-            cronbachFormatted: '0.000',
-            spearmanBrown: 0,
-            spearmanFormatted: '0.000',
-            sumItemVariance: '0.000',
-            totalVariance: '0.000',
-            stdDevTotal: '0.00',
-            category: 'Data Belum Cukup',
-            status: 'Minimal 2 Siswa & 2 Soal',
-            validCount: 0,
-            invalidCount: 0,
-            validPercent: '0.0',
-            rTableUsed: getRTable05(n).toFixed(3)
-          };
-        }
-
-        // Jumlah Varians Butir (Σ σ_i²)
-        const sumItemVar = itemAnalysis.reduce((acc, item) => acc + (item.variance || 0), 0);
-
-        // Varians Skor Total Mentah (σ_t²)
-        const totalScores = processedStudents.map(s => s.totalRawScore);
-        const meanTotal = totalScores.reduce((a, b) => a + b, 0) / n;
-        const totalVar = totalScores.reduce((acc, val) => acc + Math.pow(val - meanTotal, 2), 0) / n;
-        const stdDev = Math.sqrt(totalVar);
-
-        // Rumus Alpha Cronbach: α = (k / (k - 1)) * (1 - (Σ σ_i² / σ_t²))
-        let alpha = 0;
-        if (totalVar > 0) {
-          alpha = (k / (k - 1)) * (1 - (sumItemVar / totalVar));
-        }
-        // Batasi rentang [-1, 1]
-        alpha = Math.max(-1, Math.min(1, alpha));
-
-        // Metode Belah Dua (Split-Half Ganjil-Genap) Spearman-Brown
-        const oddScores = processedStudents.map(s => {
-          return questions
-            .filter((_, idx) => idx % 2 === 0)
-            .reduce((sum, q) => sum + (Number(s.scores[q.id]) || 0), 0);
-        });
-        const evenScores = processedStudents.map(s => {
-          return questions
-            .filter((_, idx) => idx % 2 === 1)
-            .reduce((sum, q) => sum + (Number(s.scores[q.id]) || 0), 0);
-        });
-
-        const sumOdd = oddScores.reduce((a, b) => a + b, 0);
-        const sumEven = evenScores.reduce((a, b) => a + b, 0);
-        const sumOdd2 = oddScores.reduce((a, b) => a + b * b, 0);
-        const sumEven2 = evenScores.reduce((a, b) => a + b * b, 0);
-        let sumOddEven = 0;
-        for (let i = 0; i < n; i++) {
-          sumOddEven += oddScores[i] * evenScores[i];
-        }
-        const numOE = (n * sumOddEven) - (sumOdd * sumEven);
-        const denOE = Math.sqrt(Math.max(0, ((n * sumOdd2) - (sumOdd * sumOdd)) * ((n * sumEven2) - (sumEven * sumEven))));
-        const rHalf = denOE > 0 ? numOE / denOE : 0;
-        const spearmanBrown = (1 + Math.abs(rHalf)) > 0 ? (2 * rHalf) / (1 + Math.abs(rHalf)) : 0;
-
-        // Kategori Reliabilitas (Standar Guilford / Arikunto)
-        let category = 'Sangat Rendah';
-        let status = 'Tidak Reliabel';
-        if (alpha >= 0.80) {
-          category = 'Sangat Tinggi';
-          status = 'Sangat Reliabel';
-        } else if (alpha >= 0.60) {
-          category = 'Tinggi';
-          status = 'Reliabel';
-        } else if (alpha >= 0.40) {
-          category = 'Sedang / Cukup';
-          status = 'Cukup Reliabel';
-        } else if (alpha >= 0.20) {
-          category = 'Rendah';
-          status = 'Kurang Reliabel';
-        } else {
-          category = 'Sangat Rendah';
-          status = 'Tidak Reliabel';
-        }
-
-        const validCount = itemAnalysis.filter(i => i.isValid).length;
-        const invalidCount = k - validCount;
-        const validPercent = ((validCount / k) * 100).toFixed(1);
-        const activeRThreshold = validityMode === 'rtabel' ? getRTable05(n) : (Number(customRThreshold) || 0.30);
-
-        return {
-          cronbachAlpha: alpha,
-          cronbachFormatted: alpha.toFixed(3),
-          spearmanBrown,
-          spearmanFormatted: spearmanBrown.toFixed(3),
-          sumItemVariance: sumItemVar.toFixed(3),
-          totalVariance: totalVar.toFixed(3),
-          stdDevTotal: stdDev.toFixed(2),
-          category,
-          status,
-          validCount,
-          invalidCount,
-          validPercent,
-          rTableUsed: activeRThreshold.toFixed(3)
-        };
-      }, [processedStudents, questions, itemAnalysis, validityMode, customRThreshold]);
-
       const handleAddQuestion = () => {
         const newNum = questions.length + 1;
         const newId = 'q_' + Date.now();
@@ -1122,7 +1247,6 @@
         showToast(`Soal nomor ${newNum} berhasil ditambahkan.`);
       };
 
-      // Menerapkan konfigurasi jumlah & skor soal sekaligus dari Generator Cepat
       const handleGenerateBulkQuestions = () => {
         const generated = [];
         let startNum = bulkMode === 'append' ? questions.length + 1 : 1;
@@ -1262,20 +1386,18 @@
             const newStudents = data.map((row, idx) => {
               const nis = row['NISN / NIS'] || row['NISN'] || row['NIS'] || row['nisn'] || row['nis'] || `${1000 + idx + 1}`;
               const nama = row['Nama Siswa'] || row['Nama'] || row['NAMA'] || row['nama'] || `Siswa ${idx + 1}`;
-
               const scores = {};
 
               questions.forEach(q => {
                 let scoreVal = 0;
-
                 const possibleKeys = Object.keys(row).filter(key => {
                   const kLower = key.toLowerCase().trim();
                   return kLower === `soal ${q.nomor}` ||
-                    kLower.startsWith(`soal ${q.nomor} `) ||
-                    kLower.startsWith(`soal ${q.nomor}(`) ||
-                    kLower === `s${q.nomor}` ||
-                    kLower === `q${q.nomor}` ||
-                    kLower === `${q.nomor}`;
+                         kLower.startsWith(`soal ${q.nomor} `) ||
+                         kLower.startsWith(`soal ${q.nomor}(`) ||
+                         kLower === `s${q.nomor}` ||
+                         kLower === `q${q.nomor}` ||
+                         kLower === `${q.nomor}`;
                 });
 
                 if (possibleKeys.length > 0) {
@@ -1300,7 +1422,6 @@
             setStudents(newStudents);
             showToast(`Berhasil mengimpor ${newStudents.length} data siswa beserta skor soal!`);
           } catch (err) {
-            console.error(err);
             showToast('Gagal membaca file Excel. Pastikan format file benar.');
           }
         };
@@ -1319,7 +1440,6 @@
 
       const handleExportExcel = () => {
         try {
-          // Sheet 1: Nilai & Ketuntasan Siswa
           const exportData = processedStudents.map(s => {
             const row = {
               'No': s.no,
@@ -1335,13 +1455,19 @@
             return row;
           });
 
-          // Sheet 2: Analisis Butir Soal, Validitas & Reliabilitas
+          const exportCategoryData = categorizedItemSummary.map(row => ({
+            'Aspek Analisis': row.aspect,
+            'Kategori': row.category,
+            'Jumlah Soal': row.count,
+            'Persentase': row.percent,
+            'Nomor Butir Soal': row.numbersText
+          }));
+
           const exportItemData = itemAnalysis.map(item => ({
             'No Soal': item.nomor,
             'Jenis Soal': item.type,
             'Skor Maksimal': item.maxScore,
             'Rata-Rata Skor': Number(item.avgScore),
-            'Varians Butir (σ²)': Number(item.varianceFormatted),
             'Tingkat Kesukaran (P)': Number(item.pIndex),
             'Kategori Kesukaran': item.pCategory,
             'Daya Beda (D)': Number(item.dIndex),
@@ -1350,20 +1476,19 @@
             'r_tabel (α=0.05)': Number(item.rTable),
             'Status Validitas': item.validityStatus,
             'Kategori Validitas': item.validityCategory,
-            'Rekomendasi Tindak Lanjut': item.rekomendasi,
-            'Reliabilitas Alpha Cronbach': Number(reliabilityStats.cronbachFormatted),
-            'Kategori Reliabilitas': `${reliabilityStats.status} (${reliabilityStats.category})`
+            'Rekomendasi Tindak Lanjut': item.rekomendasi
           }));
 
           const worksheet1 = XLSX.utils.json_to_sheet(exportData);
-          const worksheet2 = XLSX.utils.json_to_sheet(exportItemData);
+          const worksheet2 = XLSX.utils.json_to_sheet(exportCategoryData);
+          const worksheet3 = XLSX.utils.json_to_sheet(exportItemData);
           const workbook = XLSX.utils.book_new();
           XLSX.utils.book_append_sheet(workbook, worksheet1, "Nilai Siswa");
-          XLSX.utils.book_append_sheet(workbook, worksheet2, "Validitas & Reliabilitas");
+          XLSX.utils.book_append_sheet(workbook, worksheet2, "Rekap per Kategori");
+          XLSX.utils.book_append_sheet(workbook, worksheet3, "Rincian Statistik Butir");
           XLSX.writeFile(workbook, `Analisis_Soal_${headerData.mataPelajaran}_${headerData.kelas}.xlsx`);
-          showToast('Laporan Nilai, Validitas & Reliabilitas berhasil diunduh dalam format Excel!');
+          showToast('Laporan Nilai & Rekapitulasi Kategori berhasil diunduh dalam format Excel!');
         } catch (e) {
-          console.error(e);
           showToast('Gagal mengekspor data Excel.');
         }
       };
@@ -1379,9 +1504,9 @@
             )}
             <div className="max-w-md w-full bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
               <div className="bg-sky-800 p-6 text-white text-center">
-                <img 
-                  src={headerData.logoUrl} 
-                  alt="Logo Sekolah" 
+                <img
+                  src={headerData.logoUrl}
+                  alt="Logo Sekolah"
                   className="w-20 h-20 mx-auto mb-3 object-contain rounded-full bg-white p-1 border-2 border-sky-300 shadow"
                   onError={(e) => { e.target.style.display = 'none'; }}
                 />
@@ -1408,8 +1533,8 @@
                     <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
                       <i className="fa-solid fa-user"></i>
                     </span>
-                    <input 
-                      type="text" 
+                    <input
+                      type="text"
                       value={loginUser}
                       onChange={(e) => setLoginUser(e.target.value)}
                       placeholder="Masukkan username"
@@ -1425,8 +1550,8 @@
                     <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
                       <i className="fa-solid fa-lock"></i>
                     </span>
-                    <input 
-                      type="password" 
+                    <input
+                      type="password"
                       value={loginPass}
                       onChange={(e) => setLoginPass(e.target.value)}
                       placeholder="Masukkan password"
@@ -1444,7 +1569,7 @@
                   <div>• Password: <code className="bg-white px-1.5 py-0.5 rounded border border-slate-200 font-bold text-sky-700">admin123</code></div>
                 </div>
 
-                <button 
+                <button
                   type="submit"
                   className="w-full py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-semibold rounded-lg shadow transition-colors flex items-center justify-center gap-2"
                 >
@@ -1537,7 +1662,7 @@
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <button 
+                <button
                   onClick={handleExportBackupJSON}
                   className="px-2.5 py-1.5 bg-sky-700 hover:bg-sky-600 text-white text-xs font-semibold rounded-lg border border-sky-500 shadow-xs transition-all flex items-center gap-1.5"
                   title="Unduh berkas cadangan data aplikasi (.json)"
@@ -1545,33 +1670,33 @@
                   <i className="fa-solid fa-download text-amber-300"></i> Backup JSON
                 </button>
 
-                <label 
+                <label
                   className="px-2.5 py-1.5 bg-sky-700 hover:bg-sky-600 text-white text-xs font-semibold rounded-lg border border-sky-500 shadow-xs cursor-pointer transition-all flex items-center gap-1.5"
                   title="Unggah berkas cadangan (.json) untuk memulihkan data"
                 >
                   <i className="fa-solid fa-upload text-emerald-300"></i> Restore JSON
-                  <input 
-                    type="file" 
-                    accept=".json" 
+                  <input
+                    type="file"
+                    accept=".json"
                     onChange={handleImportBackupJSON}
-                    className="hidden" 
+                    className="hidden"
                   />
                 </label>
 
-                <button 
+                <button
                   onClick={handleExportExcel}
                   className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg shadow-sm transition-all flex items-center gap-1.5"
                 >
                   <i className="fa-solid fa-file-excel text-sm"></i> Excel
                 </button>
-                <button 
+                <button
                   onClick={handleDownloadDOC}
                   className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg shadow-sm transition-all flex items-center gap-1.5"
                   title="Unduh Laporan dalam format Microsoft Word (.doc)"
                 >
                   <i className="fa-solid fa-file-word text-sm"></i> Word (.doc)
                 </button>
-                <button 
+                <button
                   onClick={handleDownloadPDF}
                   disabled={isDownloadingPdf}
                   className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-xs font-semibold rounded-lg shadow-sm transition-all flex items-center gap-1.5"
@@ -1579,13 +1704,13 @@
                 >
                   <i className="fa-solid fa-file-pdf text-sm"></i> {isDownloadingPdf ? 'Membuat PDF...' : 'PDF'}
                 </button>
-                <button 
+                <button
                   onClick={() => setActiveTab('cetak')}
                   className="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold rounded-lg shadow-sm transition-all flex items-center gap-1.5"
                 >
                   <i className="fa-solid fa-print text-sm"></i> Pratinjau Cetak
                 </button>
-                <button 
+                <button
                   onClick={handleLogout}
                   className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold rounded-lg shadow-sm transition-all flex items-center gap-1.5"
                   title="Keluar dari Akun"
@@ -1644,9 +1769,9 @@
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">Nama Yayasan / Instansi</label>
-                    <input 
-                      type="text" 
-                      value={headerData.instansi} 
+                    <input
+                      type="text"
+                      value={headerData.instansi}
                       onChange={(e) => setHeaderData({ ...headerData, instansi: e.target.value })}
                       className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:outline-none"
                     />
@@ -1654,9 +1779,9 @@
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">Nama Sekolah</label>
-                    <input 
-                      type="text" 
-                      value={headerData.namaSekolah} 
+                    <input
+                      type="text"
+                      value={headerData.namaSekolah}
                       onChange={(e) => setHeaderData({ ...headerData, namaSekolah: e.target.value })}
                       className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:outline-none font-bold"
                     />
@@ -1664,9 +1789,9 @@
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">Nama Ujian / Penilaian</label>
-                    <input 
-                      type="text" 
-                      value={headerData.namaUjian} 
+                    <input
+                      type="text"
+                      value={headerData.namaUjian}
                       onChange={(e) => setHeaderData({ ...headerData, namaUjian: e.target.value })}
                       className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:outline-none"
                     />
@@ -1674,9 +1799,9 @@
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">Mata Pelajaran</label>
-                    <input 
-                      type="text" 
-                      value={headerData.mataPelajaran} 
+                    <input
+                      type="text"
+                      value={headerData.mataPelajaran}
                       onChange={(e) => setHeaderData({ ...headerData, mataPelajaran: e.target.value })}
                       className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:outline-none font-semibold text-sky-800"
                     />
@@ -1684,9 +1809,9 @@
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">Kelas</label>
-                    <input 
-                      type="text" 
-                      value={headerData.kelas} 
+                    <input
+                      type="text"
+                      value={headerData.kelas}
                       onChange={(e) => setHeaderData({ ...headerData, kelas: e.target.value })}
                       className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:outline-none"
                     />
@@ -1695,16 +1820,16 @@
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">Semester & Tahun Ajaran</label>
                     <div className="grid grid-cols-2 gap-2">
-                      <input 
-                        type="text" 
-                        value={headerData.semester} 
+                      <input
+                        type="text"
+                        value={headerData.semester}
                         placeholder="Semester"
                         onChange={(e) => setHeaderData({ ...headerData, semester: e.target.value })}
                         className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:outline-none"
                       />
-                      <input 
-                        type="text" 
-                        value={headerData.tahunAjaran} 
+                      <input
+                        type="text"
+                        value={headerData.tahunAjaran}
                         placeholder="Tahun Ajaran"
                         onChange={(e) => setHeaderData({ ...headerData, tahunAjaran: e.target.value })}
                         className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:outline-none"
@@ -1714,9 +1839,9 @@
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">Tanggal Ujian / Pelaksanaan</label>
-                    <input 
-                      type="text" 
-                      value={headerData.tanggalUjian} 
+                    <input
+                      type="text"
+                      value={headerData.tanggalUjian}
                       onChange={(e) => setHeaderData({ ...headerData, tanggalUjian: e.target.value })}
                       className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:outline-none"
                     />
@@ -1724,9 +1849,9 @@
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">KKTP / KKM (Kriteria Ketuntasan Minimal)</label>
-                    <input 
-                      type="number" 
-                      value={headerData.kktp} 
+                    <input
+                      type="number"
+                      value={headerData.kktp}
                       min="0"
                       max="100"
                       onChange={(e) => setHeaderData({ ...headerData, kktp: Number(e.target.value) || 0 })}
@@ -1737,9 +1862,9 @@
                   <div className="col-span-1 md:col-span-2">
                     <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">URL Logo Sekolah</label>
                     <div className="flex gap-3 items-center">
-                      <input 
-                        type="text" 
-                        value={headerData.logoUrl} 
+                      <input
+                        type="text"
+                        value={headerData.logoUrl}
                         onChange={(e) => setHeaderData({ ...headerData, logoUrl: e.target.value })}
                         placeholder="https://..."
                         className="flex-1 px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:outline-none"
@@ -1765,8 +1890,8 @@
                       <div key={qt.id} className="bg-slate-50 p-3 rounded-lg border border-slate-200">
                         <label className="block text-xs font-semibold text-slate-700 mb-1">{qt.id}</label>
                         <div className="relative">
-                          <input 
-                            type="number" 
+                          <input
+                            type="number"
                             value={weights[qt.id] || 0}
                             min="0"
                             max="100"
@@ -1796,7 +1921,7 @@
                         2. Generator Cepat Jumlah Soal &amp; Skor per Jenis
                       </h2>
                       <p className="text-xs text-slate-500">
-                        Masukkan langsung jumlah nomor soal dan skor maksimal tiap jenis soal (misal PG 10 nomor skor 2, Uraian 5 nomor skor 10), lalu klik Terapkan.
+                        Masukkan langsung jumlah nomor soal dan skor maksimal tiap jenis soal, lalu klik Terapkan.
                       </p>
                     </div>
                     <div className="flex items-center gap-2 bg-slate-50 p-2 rounded-lg border border-slate-200">
@@ -1894,9 +2019,9 @@
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
                     <div>
                       <h2 className="text-xl font-bold text-slate-800">3. Daftar &amp; Rincian per Nomor Soal</h2>
-                      <p className="text-xs text-slate-500">Total Soal Aktif: {questions.length} | Max Skor Mentah: {totalMaxRawScore} (Dapat disesuaikan satu per satu jika ada nomor dengan skor khusus)</p>
+                      <p className="text-xs text-slate-500">Total Soal Aktif: {questions.length} | Max Skor Mentah: {totalMaxRawScore}</p>
                     </div>
-                    <button 
+                    <button
                       onClick={handleAddQuestion}
                       className="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white font-semibold text-sm rounded-lg shadow-sm transition-colors flex items-center gap-2 self-start"
                     >
@@ -1930,7 +2055,7 @@
                               </select>
                             </td>
                             <td className="p-3 text-center">
-                              <input 
+                              <input
                                 type="number"
                                 min="1"
                                 value={q.maxScore}
@@ -1939,7 +2064,7 @@
                               />
                             </td>
                             <td className="p-3 text-center">
-                              <button 
+                              <button
                                 onClick={() => handleRemoveQuestion(q.id)}
                                 className="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
                                 title="Hapus Soal"
@@ -1965,14 +2090,14 @@
                     <p className="text-xs text-slate-500">Masukkan nilai mentah siswa untuk masing-masing soal. Nilai akhir terbobot, validitas, dan reliabilitas dihitung otomatis.</p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <button 
+                    <button
                       onClick={handleAddStudent}
                       className="px-3.5 py-2 bg-sky-600 hover:bg-sky-700 text-white font-semibold text-xs rounded-lg shadow-sm transition-colors flex items-center gap-1.5"
                     >
                       <i className="fa-solid fa-user-plus"></i> Tambah Siswa
                     </button>
 
-                    <button 
+                    <button
                       onClick={handleDownloadStudentTemplate}
                       className="px-3.5 py-2 bg-slate-700 hover:bg-slate-800 text-white font-semibold text-xs rounded-lg shadow-sm transition-colors flex items-center gap-1.5"
                       title="Unduh format Excel untuk diisi skor siswa"
@@ -1980,16 +2105,16 @@
                       <i className="fa-solid fa-file-arrow-down"></i> Unduh Template Excel
                     </button>
 
-                    <label 
+                    <label
                       className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-lg shadow-sm cursor-pointer transition-colors flex items-center gap-1.5"
                       title="Impor nilai siswa dari berkas Excel"
                     >
                       <i className="fa-solid fa-file-import"></i> Impor dari Excel
-                      <input 
-                        type="file" 
-                        accept=".xlsx, .xls" 
+                      <input
+                        type="file"
+                        accept=".xlsx, .xls"
                         onChange={handleImportStudentExcel}
-                        className="hidden" 
+                        className="hidden"
                       />
                     </label>
                   </div>
@@ -2020,8 +2145,8 @@
                         <tr key={s.id} className="hover:bg-slate-50">
                           <td className="p-2 text-center font-bold text-slate-600 border-r border-slate-200">{s.no}</td>
                           <td className="p-1.5 border-r border-slate-200">
-                            <input 
-                              type="text" 
+                            <input
+                              type="text"
                               value={s.nis}
                               onChange={(e) => {
                                 const val = e.target.value;
@@ -2031,8 +2156,8 @@
                             />
                           </td>
                           <td className="p-1.5 border-r border-slate-200">
-                            <input 
-                              type="text" 
+                            <input
+                              type="text"
                               value={s.nama}
                               onChange={(e) => {
                                 const val = e.target.value;
@@ -2043,7 +2168,7 @@
                           </td>
                           {questions.map(q => (
                             <td key={q.id} className="p-1 text-center border-r border-slate-200">
-                              <input 
+                              <input
                                 type="number"
                                 min="0"
                                 max={q.maxScore}
@@ -2065,7 +2190,7 @@
                             </span>
                           </td>
                           <td className="p-2 text-center">
-                            <button 
+                            <button
                               onClick={() => handleRemoveStudent(s.id)}
                               className="text-rose-600 hover:text-rose-800"
                               title="Hapus Siswa"
@@ -2125,7 +2250,6 @@
                       </p>
                     </div>
 
-                    {/* Pengaturan Kriteria Acuan Validitas (r-tabel vs Kustom) */}
                     <div className="flex flex-wrap items-center gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
                       <span className="text-xs font-semibold text-slate-700">Acuan Validitas:</span>
                       <select
@@ -2151,7 +2275,6 @@
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                    {/* Card 1: Koefisien Alpha Cronbach */}
                     <div className="bg-gradient-to-br from-sky-50 to-indigo-50/60 border border-sky-200 rounded-xl p-4 flex flex-col justify-between">
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-bold uppercase tracking-wider text-sky-800">Reliabilitas (Alpha Cronbach)</span>
@@ -2174,7 +2297,6 @@
                       </div>
                     </div>
 
-                    {/* Card 2: Belah Dua Spearman-Brown & Standar Deviasi */}
                     <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col justify-between">
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-bold uppercase tracking-wider text-slate-700">Reliabilitas Belah Dua</span>
@@ -2190,7 +2312,6 @@
                       </div>
                     </div>
 
-                    {/* Card 3: Komponen Varians Instrumen */}
                     <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col justify-between">
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-bold uppercase tracking-wider text-slate-700">Komponen Varians (σ²)</span>
@@ -2212,7 +2333,6 @@
                       </div>
                     </div>
 
-                    {/* Card 4: Ringkasan Validitas Butir Soal */}
                     <div className="bg-emerald-50/60 border border-emerald-200 rounded-xl p-4 flex flex-col justify-between">
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-bold uppercase tracking-wider text-emerald-900">Kevalidan Butir Soal</span>
@@ -2236,13 +2356,13 @@
                   </div>
                 </div>
 
-                {/* Tabel Analisis Kualitas Butir Soal + Validitas */}
+                {/* Tabel Rekapitulasi Kualitas, Validitas & Daya Beda */}
                 <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
-                      <h2 className="text-xl font-bold text-slate-800">Tabel Analisis Kualitas & Validitas Butir Soal</h2>
+                      <h2 className="text-xl font-bold text-slate-800">Rekapitulasi Nomor Butir Soal (Validitas, Daya Beda &amp; Kesukaran)</h2>
                       <p className="text-xs text-slate-500">
-                        Menampilkan Kategori Daya Pembeda, Kategori Validitas, dan Rekomendasi Tindak Lanjut Guru untuk setiap nomor soal.
+                        Pengelompokan otomatis nomor-nomor butir soal berdasarkan hasil analisis psikometri dan rekomendasi tindak lanjut.
                       </p>
                     </div>
                   </div>
@@ -2251,46 +2371,50 @@
                     <table className="w-full text-left text-xs border-collapse">
                       <thead>
                         <tr className="bg-slate-100 text-slate-800 font-bold border-b border-slate-200">
-                          <th className="p-2.5 text-center w-12 border-r border-slate-200">No</th>
-                          <th className="p-2.5 border-r border-slate-200">Jenis Soal</th>
-                          <th className="p-2.5 text-center border-r border-slate-200">Kategori Daya Pembeda</th>
-                          <th className="p-2.5 text-center border-r border-slate-200 bg-sky-50/70 text-sky-900">Kategori Validitas</th>
-                          <th className="p-2.5 text-center">Rekomendasi Guru</th>
+                          <th className="p-3 w-80 border-r border-slate-200">Aspek &amp; Kriteria Penilaian</th>
+                          <th className="p-3 w-40 text-center border-r border-slate-200">Jumlah Soal</th>
+                          <th className="p-3">Nomor Butir Soal</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-200">
-                        {itemAnalysis.map(item => (
-                          <tr key={item.id} className="hover:bg-slate-50">
-                            <td className="p-2.5 text-center font-bold text-slate-700 border-r border-slate-200">{item.nomor}</td>
-                            <td className="p-2.5 font-semibold text-slate-800 border-r border-slate-200">{item.type}</td>
-                            <td className="p-2.5 text-center border-r border-slate-200">
-                              <span className={`inline-block px-2.5 py-0.5 rounded font-bold text-[11px] ${item.dCategory === 'Sangat Baik' || item.dCategory === 'Baik' ? 'bg-emerald-100 text-emerald-800' : item.dCategory === 'Cukup' ? 'bg-sky-100 text-sky-800' : 'bg-rose-100 text-rose-800'}`}>
-                                {item.dCategory}
-                              </span>
-                            </td>
-                            <td className="p-2.5 text-center bg-sky-50/30 border-r border-slate-200">
-                              <div className="flex items-center justify-center gap-1.5">
-                                <span className={`px-2 py-0.5 rounded font-bold text-[10px] ${item.isValid ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>
-                                  {item.validityStatus.toUpperCase()}
+                        {categorizedItemSummary.map((row, idx) => {
+                          const badgeColors = {
+                            emerald: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+                            rose: 'bg-rose-100 text-rose-800 border-rose-200',
+                            amber: 'bg-amber-100 text-amber-800 border-amber-200',
+                            sky: 'bg-sky-100 text-sky-800 border-sky-200'
+                          };
+                          return (
+                            <tr key={idx} className="hover:bg-slate-50">
+                              <td className="p-3 border-r border-slate-200 bg-slate-50/40">
+                                <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1">{row.aspect}</div>
+                                <span className={`inline-block px-2.5 py-0.5 rounded font-bold text-[11px] border ${badgeColors[row.badgeTone]}`}>
+                                  {row.category}
                                 </span>
-                                <span className="text-[11px] text-slate-600 font-semibold">
-                                  ({item.validityCategory})
-                                </span>
-                              </div>
-                            </td>
-                            <td className="p-2.5 text-center font-bold">
-                              <span className={`px-2.5 py-1 rounded-full text-[11px] ${
-                                item.rekomendasi.includes('Diterima')
-                                  ? 'bg-emerald-100 text-emerald-800'
-                                  : item.rekomendasi.includes('Sebagian')
-                                  ? 'bg-amber-100 text-amber-800'
-                                  : 'bg-rose-100 text-rose-800'
-                              }`}>
-                                {item.rekomendasi}
-                              </span>
-                            </td>
-                          </tr>
-                        ))}
+                              </td>
+                              <td className="p-3 text-center font-bold text-slate-800 border-r border-slate-200">
+                                {row.count} Soal <span className="text-[11px] text-slate-500 font-normal">({row.percent})</span>
+                              </td>
+                              <td className="p-3 font-semibold text-slate-800">
+                                {row.items.length > 0 ? (
+                                  <div className="flex flex-wrap gap-1.5">
+                                    {row.items.map(item => (
+                                      <span
+                                        key={item.id}
+                                        className="px-2.5 py-1 rounded bg-slate-100 border border-slate-300 text-slate-800 text-xs font-bold"
+                                        title={`Soal ${item.nomor} (${item.type}) — r=${item.rxyFormatted}, D=${item.dIndex}, P=${item.pIndex}`}
+                                      >
+                                        {item.nomor}
+                                      </span>
+                                    ))}
+                                  </div>
+                                ) : (
+                                  <span className="text-slate-400 italic font-normal">-</span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>
@@ -2395,7 +2519,6 @@
                     </div>
                   </div>
 
-                  {/* Ringkasan Tindak Lanjut Butir Soal Berdasarkan Validitas & Daya Beda */}
                   <div className="border-t border-slate-200 pt-5">
                     <h3 className="font-bold text-slate-800 text-sm mb-3 flex items-center gap-2">
                       <i className="fa-solid fa-clipboard-check text-sky-600"></i>
@@ -2475,7 +2598,7 @@
                     <h2 className="text-xl font-bold text-slate-800">Pengaturan Tanda Tangan Laporan</h2>
                     <p className="text-xs text-slate-500">Guru dapat menambah, mengubah, atau menghapus pihak yang bertanda tangan di bagian bawah laporan.</p>
                   </div>
-                  <button 
+                  <button
                     onClick={() => {
                       const newSig = {
                         id: 'sig_' + Date.now(),
@@ -2500,7 +2623,7 @@
                       <div className="flex items-center justify-between border-b border-slate-200 pb-2">
                         <span className="font-bold text-xs uppercase text-sky-800">Penandatangan #{idx + 1}</span>
                         {signatures.length > 1 && (
-                          <button 
+                          <button
                             onClick={() => {
                               setSignatures(signatures.filter(s => s.id !== sig.id));
                               showToast('Penandatangan dihapus.');
@@ -2514,9 +2637,9 @@
                       <div className="space-y-3">
                         <div>
                           <label className="block text-xs font-semibold text-slate-600 mb-1">Tempat & Tanggal</label>
-                          <input 
-                            type="text" 
-                            value={sig.tempatTanggal} 
+                          <input
+                            type="text"
+                            value={sig.tempatTanggal}
                             onChange={(e) => {
                               const val = e.target.value;
                               setSignatures(signatures.map(s => s.id === sig.id ? { ...s, tempatTanggal: val } : s));
@@ -2527,9 +2650,9 @@
 
                         <div>
                           <label className="block text-xs font-semibold text-slate-600 mb-1">Jabatan / Peran</label>
-                          <input 
-                            type="text" 
-                            value={sig.jabatan} 
+                          <input
+                            type="text"
+                            value={sig.jabatan}
                             onChange={(e) => {
                               const val = e.target.value;
                               setSignatures(signatures.map(s => s.id === sig.id ? { ...s, jabatan: val } : s));
@@ -2540,9 +2663,9 @@
 
                         <div>
                           <label className="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap & Gelar</label>
-                          <input 
-                            type="text" 
-                            value={sig.nama} 
+                          <input
+                            type="text"
+                            value={sig.nama}
                             onChange={(e) => {
                               const val = e.target.value;
                               setSignatures(signatures.map(s => s.id === sig.id ? { ...s, nama: val } : s));
@@ -2567,9 +2690,9 @@
                               <option value="NIK">NIK</option>
                               <option value="-">Tanpa Nomor (-)</option>
                             </select>
-                            <input 
-                              type="text" 
-                              value={sig.nip} 
+                            <input
+                              type="text"
+                              value={sig.nip}
                               placeholder="Nomor Identitas"
                               onChange={(e) => {
                                 const val = e.target.value;
@@ -2643,7 +2766,7 @@
                       </p>
 
                       <div className="pt-3 flex flex-wrap gap-2">
-                        <button 
+                        <button
                           onClick={handleExportBackupJSON}
                           className="px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs rounded-lg shadow-xs transition-colors flex items-center gap-1.5"
                         >
@@ -2652,11 +2775,11 @@
 
                         <label className="px-3.5 py-2 bg-slate-700 hover:bg-slate-800 text-white font-semibold text-xs rounded-lg shadow-xs cursor-pointer transition-colors flex items-center gap-1.5">
                           <i className="fa-solid fa-upload"></i> Pulihkan Dari JSON
-                          <input 
-                            type="file" 
-                            accept=".json" 
+                          <input
+                            type="file"
+                            accept=".json"
                             onChange={handleImportBackupJSON}
-                            className="hidden" 
+                            className="hidden"
                           />
                         </label>
                       </div>
@@ -2671,7 +2794,7 @@
                         </h4>
                         <p className="text-xs text-rose-700 mt-0.5">Hapus seluruh inputan saat ini dan kembalikan ke pengaturan awal.</p>
                       </div>
-                      <button 
+                      <button
                         onClick={() => setShowResetModal(true)}
                         className="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs rounded-lg shadow-xs transition-colors whitespace-nowrap"
                       >
@@ -2697,21 +2820,21 @@
                         <i className="fa-solid fa-check-circle text-emerald-600"></i>
                         Skala Aktif: {Math.round(measuredScale * 100)}% ({questions.length} Soal)
                       </span>
-                      <button 
-                        onClick={handleDownloadDOC} 
+                      <button
+                        onClick={handleDownloadDOC}
                         className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm rounded-lg shadow-sm transition-colors flex items-center gap-2"
                       >
                         <i className="fa-solid fa-file-word"></i> Unduh Word (.doc)
                       </button>
-                      <button 
-                        onClick={handleDownloadPDF} 
+                      <button
+                        onClick={handleDownloadPDF}
                         disabled={isDownloadingPdf}
                         className="px-4 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white font-semibold text-xs sm:text-sm rounded-lg shadow-sm transition-colors flex items-center gap-2"
                       >
                         <i className="fa-solid fa-file-pdf"></i> {isDownloadingPdf ? 'Memproses PDF...' : 'Unduh PDF'}
                       </button>
-                      <button 
-                        onClick={() => window.print()} 
+                      <button
+                        onClick={() => window.print()}
                         className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm rounded-lg shadow-sm transition-colors flex items-center gap-2"
                       >
                         <i className="fa-solid fa-print"></i> Cetak Printer
@@ -2722,8 +2845,8 @@
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 pt-3 border-t border-slate-100">
                     <div>
                       <label className="block text-xs font-semibold text-slate-600 mb-1">Jenis Font Dokumen:</label>
-                      <select 
-                        value={fontFamily} 
+                      <select
+                        value={fontFamily}
                         onChange={(e) => setFontFamily(e.target.value)}
                         className="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 bg-slate-50"
                       >
@@ -2737,8 +2860,8 @@
 
                     <div>
                       <label className="block text-xs font-semibold text-slate-600 mb-1">Ukuran Font (Font Size):</label>
-                      <select 
-                        value={fontSize} 
+                      <select
+                        value={fontSize}
                         onChange={(e) => setFontSize(e.target.value)}
                         className="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 bg-slate-50"
                       >
@@ -2782,14 +2905,14 @@
 
                 {/* Area Lembar Cetak F4 Landscape */}
                 <div className="print-sheet-wrapper">
-                  <div 
+                  <div
                     ref={printSheetRef}
                     className="print-sheet shadow-md border border-slate-300 p-5 md:p-7 overflow-hidden"
                   >
                     <div
                       ref={printContentRef}
-                      style={{ 
-                        fontFamily: fontFamily, 
+                      style={{
+                        fontFamily: fontFamily,
                         fontSize: fontSize,
                         lineHeight: 1.28,
                         width: measuredScale < 1 ? `${(100 / measuredScale).toFixed(2)}%` : '100%',
@@ -2800,9 +2923,9 @@
                       {/* KOP SURAT */}
                       <div className="flex items-center border-b-4 border-double border-slate-800 pb-2.5 mb-3 avoid-break">
                         {headerData.logoUrl && (
-                          <img 
-                            src={headerData.logoUrl} 
-                            alt="Logo" 
+                          <img
+                            src={headerData.logoUrl}
+                            alt="Logo"
                             className="w-16 h-16 object-contain mr-4 shrink-0"
                             onError={(e) => e.target.style.display = 'none'}
                           />
@@ -2841,10 +2964,10 @@
                               <th className="p-1 border border-slate-800 w-16">NISN/NIS</th>
                               <th className="p-1 border border-slate-800 min-w-[115px]">Nama Siswa</th>
                               {questions.map(q => (
-                                <th 
-                                  key={q.id} 
+                                <th
+                                  key={q.id}
                                   className="border border-slate-800 text-center"
-                                  style={{ 
+                                  style={{
                                     padding: questions.length >= 25 ? '2px 1px' : '3px 2px',
                                     minWidth: questions.length >= 30 ? '15px' : '20px'
                                   }}
@@ -2864,8 +2987,8 @@
                                 <td className="p-1 border border-slate-800 whitespace-nowrap">{s.nis}</td>
                                 <td className="p-1 border border-slate-800 font-semibold">{s.nama}</td>
                                 {questions.map(q => (
-                                  <td 
-                                    key={q.id} 
+                                  <td
+                                    key={q.id}
                                     className="border border-slate-800 text-center"
                                     style={{ padding: questions.length >= 25 ? '2px 1px' : '3px 2px' }}
                                   >
@@ -2912,26 +3035,24 @@
                       </div>
 
                       {/* BAGIAN II: ANALISIS KUALITAS, VALIDITAS & DAYA BEDA */}
-                      <div className="space-y-1.5 mb-4">
-                        <h4 className="font-bold uppercase text-xs border-b border-slate-400 pb-0.5">II. Analisis Kualitas, Validitas & Daya Beda Butir Soal</h4>
+                      <div className="space-y-1.5 mb-4 avoid-break">
+                        <h4 className="font-bold uppercase text-xs border-b border-slate-400 pb-0.5">
+                          II. Analisis Kualitas, Validitas &amp; Daya Beda Butir Soal
+                        </h4>
                         <table className="w-full text-left border-collapse border border-slate-800" style={{ fontSize: 'inherit' }}>
                           <thead>
                             <tr className="bg-slate-100 font-bold border-b border-slate-800">
-                              <th className="p-1 border border-slate-800 text-center w-10">No</th>
-                              <th className="p-1 border border-slate-800">Jenis Soal</th>
-                              <th className="p-1 border border-slate-800 text-center">Kategori Daya Pembeda</th>
-                              <th className="p-1 border border-slate-800 text-center">Kategori Validitas</th>
-                              <th className="p-1 border border-slate-800 text-center">Rekomendasi Guru</th>
+                              <th className="p-1 border border-slate-800 w-72">Aspek &amp; Kriteria</th>
+                              <th className="p-1 border border-slate-800 text-center w-32">Jumlah &amp; Persentase</th>
+                              <th className="p-1 border border-slate-800">Nomor Butir Soal</th>
                             </tr>
                           </thead>
                           <tbody>
-                            {itemAnalysis.map(item => (
-                              <tr key={item.id} className="border-b border-slate-800">
-                                <td className="p-1 border border-slate-800 text-center">{item.nomor}</td>
-                                <td className="p-1 border border-slate-800">{item.type}</td>
-                                <td className="p-1 border border-slate-800 text-center">{item.dCategory}</td>
-                                <td className="p-1 border border-slate-800 text-center font-bold">{item.validityStatus} ({item.validityCategory})</td>
-                                <td className="p-1 border border-slate-800 text-center font-bold">{item.rekomendasi}</td>
+                            {categorizedItemSummary.map((row, idx) => (
+                              <tr key={idx} className="border-b border-slate-800">
+                                <td className="p-1 border border-slate-800 font-semibold bg-slate-50">{row.aspect} — {row.category}</td>
+                                <td className="p-1 border border-slate-800 text-center font-bold">{row.count} Soal ({row.percent})</td>
+                                <td className="p-1 border border-slate-800 font-bold">{row.numbersText}</td>
                               </tr>
                             ))}
                           </tbody>
@@ -2978,8 +3099,8 @@
                             <div className="h-14"></div>
                             <p className="font-bold underline text-slate-900">{sig.nama}</p>
                             <p className="text-slate-600">
-                              {sig.idType && sig.idType !== '-' 
-                                ? `${sig.idType}. ${sig.nip || '-'}` 
+                              {sig.idType && sig.idType !== '-'
+                                ? `${sig.idType}. ${sig.nip || '-'}`
                                 : (sig.nip && sig.nip !== '-' ? `NIP. ${sig.nip}` : '-')}
                             </p>
                           </div>
@@ -3000,7 +3121,6 @@
       );
     }
 
-    // Render Application
     ReactDOM.createRoot(document.getElementById('root')).render(<App />);
   </script>
 </body>
